@@ -46,12 +46,14 @@ export default function BuyerPaymentsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorRetryAfter, setErrorRetryAfter] = useState<number | undefined>(undefined);
   const [retryCount, setRetryCount] = useState(0);
 
   const loadPayments = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     setError(null);
+    setErrorRetryAfter(undefined);
     try {
       const result = await listBuyerPayments(token, { page, limit: 10, status: status || undefined });
       setPayments(result.data);
@@ -63,11 +65,12 @@ export default function BuyerPaymentsPage() {
           : (result.data[0]?.id ?? null),
       );
     } catch (loadError) {
-      setError(
-        loadError instanceof BuyerApiError
-          ? loadError.message
-          : "Your payment history could not be loaded.",
-      );
+      if (loadError instanceof BuyerApiError) {
+        setError(loadError.message);
+        setErrorRetryAfter(loadError.retryAfterSeconds);
+      } else {
+        setError("Your payment history could not be loaded.");
+      }
     } finally {
       setLoading(false);
     }
@@ -117,11 +120,8 @@ export default function BuyerPaymentsPage() {
         <div className="mt-6">
           <ErrorState
             message={error}
-            action={
-              <Button variant="outline" onClick={() => void handleRetry()}>
-                Retry
-              </Button>
-            }
+            onRetry={() => void handleRetry()}
+            retryAfterSeconds={errorRetryAfter}
           />
         </div>
       ) : loading ? (

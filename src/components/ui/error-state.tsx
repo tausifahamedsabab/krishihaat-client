@@ -1,7 +1,10 @@
-﻿import type { ComponentType, ReactNode } from "react";
+"use client";
+
+﻿import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { CircleAlert, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RetryCountdown } from "@/components/ui/retry-countdown";
 import { cn } from "@/lib/utils";
 
 export interface ErrorStateProps {
@@ -19,6 +22,8 @@ export interface ErrorStateProps {
   retryLabel?: string;
   /** Shows a loading state and disables the built-in retry button. */
   retrying?: boolean;
+  /** Real server-provided retry delay (seconds). When present, shows a countdown and disables retry until elapsed. */
+  retryAfterSeconds?: number;
   className?: string;
 }
 
@@ -35,8 +40,19 @@ export function ErrorState({
   onRetry,
   retryLabel = "Try again",
   retrying = false,
+  retryAfterSeconds,
   className,
 }: ErrorStateProps) {
+  const [countdownActive, setCountdownActive] = useState(
+    typeof retryAfterSeconds === "number" && retryAfterSeconds > 0,
+  );
+
+  useEffect(() => {
+    setCountdownActive(typeof retryAfterSeconds === "number" && retryAfterSeconds > 0);
+  }, [retryAfterSeconds]);
+
+  const retryDisabled = retrying || countdownActive;
+
   return (
     <div
       role="alert"
@@ -56,10 +72,13 @@ export function ErrorState({
           {message}
         </p>
       </div>
+      {typeof retryAfterSeconds === "number" && retryAfterSeconds > 0 ? (
+        <RetryCountdown seconds={retryAfterSeconds} onElapsed={() => setCountdownActive(false)} />
+      ) : null}
       {action || onRetry ? (
         <div className="flex flex-wrap items-center justify-center gap-3">
           {onRetry ? (
-            <Button type="button" onClick={onRetry} loading={retrying} disabled={retrying}>
+            <Button type="button" onClick={onRetry} loading={retrying} disabled={retryDisabled}>
               {!retrying ? <RefreshCw className="h-4 w-4" aria-hidden="true" /> : null}
               {retryLabel}
             </Button>

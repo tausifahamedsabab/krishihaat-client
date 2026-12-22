@@ -20,6 +20,7 @@ import {
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ErrorScreen } from "@/components/ui/error-screen";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/components/providers/auth-provider";
 import { getDashboardPathForRole, getRoleLabel, type UserRole } from "@/lib/auth-types";
@@ -67,24 +68,15 @@ export function AuthGuard({
   const { user, isPending, signOut } = useAuth();
 
   const isWrongRole = Boolean(user && requiredRole !== "any" && user.role !== requiredRole);
-  const redirectTarget =
-    user && requiredRole !== "any" && user.role !== requiredRole && requiredRole === "user"
-      ? getDashboardPathForRole(user.role)
-      : null;
 
   useEffect(() => {
-    if (isPending) return;
-    if (!user) {
-      const next = pathname ? `?next=${encodeURIComponent(pathname)}` : "";
-      router.replace(`/login${next}`);
-      return;
-    }
-    if (redirectTarget) {
-      router.replace(redirectTarget);
-    }
-  }, [isPending, user, pathname, redirectTarget, router]);
+    if (isPending || user) return;
+    const safePath = pathname && pathname.startsWith("/") && !pathname.startsWith("//") ? pathname : null;
+    const next = safePath ? `?next=${encodeURIComponent(safePath)}` : "";
+    router.replace(`/login${next}`);
+  }, [isPending, user, pathname, router]);
 
-  if (isPending || !user || redirectTarget) {
+  if (isPending || !user) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-10" aria-busy="true">
         <Skeleton className="h-10 w-64" />
@@ -123,25 +115,23 @@ export function AuthGuard({
 
   if (isWrongRole && requiredRole !== "any") {
     return shell(
-      <div className="mx-auto max-w-2xl py-14 text-center">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-danger-tint text-danger">
-          <ShieldCheck className="h-8 w-8" aria-hidden="true" />
-        </span>
-        <h1 className="mt-5 font-display text-headline-lg font-semibold text-on-surface">
-          This area is for {getRoleLabel(requiredRole).toLowerCase()}s
-        </h1>
-        <p className="mt-3 text-body-lg text-on-surface-muted">
-          You are signed in as a {roleLabel.toLowerCase()}. Head to your own
-          dashboard instead.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <ErrorScreen
+        code="Error 403"
+        title="This gate is for someone else"
+        description="Your account doesn't have access to this page."
+        illustrationSrc="/images/design/error-403-illustration.webp"
+        illustrationAlt="A locked wooden farm gate with a key hanging nearby"
+        illustrationRotation="-rotate-3"
+        primaryAction={
           <Button href={getDashboardPathForRole(user.role)}>Go to my dashboard</Button>
+        }
+        secondaryAction={
           <Button href="/" variant="outline">
             <Home className="h-4 w-4" aria-hidden="true" />
             Back to Home
           </Button>
-        </div>
-      </div>,
+        }
+      />,
     );
   }
 

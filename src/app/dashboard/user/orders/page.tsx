@@ -46,6 +46,7 @@ export default function BuyerOrdersPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorRetryAfter, setErrorRetryAfter] = useState<number | undefined>(undefined);
   const [retryCount, setRetryCount] = useState(0);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export default function BuyerOrdersPage() {
     if (!token) return;
     setLoading(true);
     setError(null);
+    setErrorRetryAfter(undefined);
     try {
       const result = await listBuyerOrders(token, { page, limit: 10, status: status || undefined });
       setOrders(result.data);
@@ -65,11 +67,12 @@ export default function BuyerOrdersPage() {
           : (result.data[0]?.id ?? null),
       );
     } catch (loadError) {
-      setError(
-        loadError instanceof BuyerApiError
-          ? loadError.message
-          : "Your orders could not be loaded.",
-      );
+      if (loadError instanceof BuyerApiError) {
+        setError(loadError.message);
+        setErrorRetryAfter(loadError.retryAfterSeconds);
+      } else {
+        setError("Your orders could not be loaded.");
+      }
     } finally {
       setLoading(false);
     }
@@ -153,11 +156,8 @@ export default function BuyerOrdersPage() {
         <div className="mt-6">
           <ErrorState
             message={error}
-            action={
-              <Button variant="outline" onClick={() => void handleRetry()}>
-                Retry
-              </Button>
-            }
+            onRetry={() => void handleRetry()}
+            retryAfterSeconds={errorRetryAfter}
           />
         </div>
       ) : loading ? (

@@ -5,10 +5,13 @@ import { Lock, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
+import { RetryCountdown } from "@/components/ui/retry-countdown";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBdt } from "@/components/features/batches/batch-card";
+import { ApiRequestError } from "@/lib/api/http";
 
 export interface PreorderWidgetBatch {
   id: string;
@@ -51,6 +54,8 @@ export function PreorderWidget({
   const [quantityKg, setQuantityKg] = useState(batch.minOrderKg);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | undefined>(undefined);
+  const [countdownActive, setCountdownActive] = useState(false);
 
   const isSoldOut = batch.availableKg <= 0;
   const isExpired = new Date(batch.harvestDate).getTime() < Date.now();
@@ -77,6 +82,8 @@ export function PreorderWidget({
     const formData = new FormData(event.currentTarget);
     setSubmitting(true);
     setSubmitError(null);
+    setRetryAfterSeconds(undefined);
+    setCountdownActive(false);
     try {
       await onSubmitOrder({
         quantityKg,
@@ -86,9 +93,12 @@ export function PreorderWidget({
         address: String(formData.get("address") ?? ""),
       });
     } catch (error) {
-      setSubmitError(
-        error instanceof Error ? error.message : "Your pre-order could not be placed. Please try again.",
-      );
+      const message = error instanceof Error ? error.message : "Your pre-order could not be placed. Please try again.";
+      setSubmitError(message);
+      if (error instanceof ApiRequestError && typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
+        setRetryAfterSeconds(error.retryAfterSeconds);
+        setCountdownActive(true);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -194,9 +204,15 @@ export function PreorderWidget({
       </p>
 
       {submitError ? (
-        <p role="alert" className="mt-4 rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
-          {submitError}
-        </p>
+        <div className="mt-4 space-y-3">
+          <FormAlert variant="error" title="Could not place pre-order" description={submitError} />
+          {typeof retryAfterSeconds === "number" && retryAfterSeconds > 0 && countdownActive ? (
+            <div className="flex items-center gap-3">
+              <RetryCountdown seconds={retryAfterSeconds} onElapsed={() => setCountdownActive(false)} />
+              <p className="text-body-sm text-on-surface-muted">Please wait before trying again.</p>
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="mt-5">
@@ -209,7 +225,7 @@ export function PreorderWidget({
             {isExpired ? "Harvest date has passed" : "Pre-ordering is closed for this batch"}
           </Button>
         ) : isAuthenticated ? (
-          <Button type="submit" variant="primary" loading={submitting} disabled={Boolean(quantityError)} className="w-full">
+          <Button type="submit" variant="primary" loading={submitting} disabled={Boolean(quantityError) || countdownActive} className="w-full">
             Pre-order Now
           </Button>
         ) : (

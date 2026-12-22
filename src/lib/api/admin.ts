@@ -2,6 +2,7 @@ import type { OperatorBatch } from "@/lib/api/operator";
 import type { BuyerOrder, BuyerPayment, PaginatedResult } from "@/lib/api/buyer";
 import type { CropSummary } from "@/lib/api/types";
 import type { SessionUser } from "@/lib/auth-types";
+import { ApiRequestError, requestJson } from "@/lib/api/http";
 
 export interface AdminUser extends SessionUser {
   emailVerified: boolean;
@@ -60,37 +61,22 @@ export interface AdminStats {
   };
 }
 
-export class AdminApiError extends Error {}
-
-function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+export class AdminApiError extends ApiRequestError {
+  constructor(message: string, status = 0, code?: string, retryAfterSeconds?: number) {
+    super(message, { status, code, retryAfterSeconds });
+    this.name = "AdminApiError";
+  }
 }
 
 async function adminFetch<T>(token: string, path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
   try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...init,
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        ...(init?.headers ?? {}),
-      },
-    });
-  } catch {
-    throw new AdminApiError("Could not reach the KrishiHaat API. Please try again later.");
+    return await requestJson<T>(path, { ...init, token });
+  } catch (error) {
+    if (error instanceof ApiRequestError) {
+      throw new AdminApiError(error.message, error.status, error.code, error.retryAfterSeconds);
+    }
+    throw error;
   }
-
-  const payload = (await response.json().catch(() => null)) as
-    | { success?: boolean; message?: string; data?: T }
-    | null;
-
-  if (!response.ok || !payload?.success) {
-    throw new AdminApiError(payload?.message ?? "Request failed. Please try again later.");
-  }
-
-  return payload as unknown as T;
 }
 
 export async function getAdminStats(token: string): Promise<AdminStats> {

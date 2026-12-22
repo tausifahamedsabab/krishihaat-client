@@ -1,4 +1,5 @@
 import type { BatchSummary, CropSummary, PaginatedResponse } from "@/lib/api/types";
+import { ApiRequestError, requestJson } from "@/lib/api/http";
 
 export interface OperatorBatch extends BatchSummary {
   cropName?: string;
@@ -48,37 +49,22 @@ export interface CreateBatchInput {
   imageUrl?: string;
 }
 
-export class OperatorApiError extends Error {}
-
-function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+export class OperatorApiError extends ApiRequestError {
+  constructor(message: string, status = 0, code?: string, retryAfterSeconds?: number) {
+    super(message, { status, code, retryAfterSeconds });
+    this.name = "OperatorApiError";
+  }
 }
 
 async function operatorFetch<T>(token: string, path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
   try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...init,
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        ...(init?.headers ?? {}),
-      },
-    });
-  } catch {
-    throw new OperatorApiError("Could not reach the KrishiHaat API. Please try again later.");
+    return await requestJson<T>(path, { ...init, token });
+  } catch (error) {
+    if (error instanceof ApiRequestError) {
+      throw new OperatorApiError(error.message, error.status, error.code, error.retryAfterSeconds);
+    }
+    throw error;
   }
-
-  const payload = (await response.json().catch(() => null)) as
-    | { success?: boolean; message?: string; data?: T }
-    | null;
-
-  if (!response.ok || !payload?.success) {
-    throw new OperatorApiError(payload?.message ?? "Request failed. Please try again later.");
-  }
-
-  return payload as unknown as T;
 }
 
 export async function getOperatorStats(token: string): Promise<OperatorStats> {

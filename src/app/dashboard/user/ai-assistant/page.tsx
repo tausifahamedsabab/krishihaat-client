@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Bot, Send, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
+import { RetryCountdown } from "@/components/ui/retry-countdown";
 import { useAuth } from "@/components/providers/auth-provider";
 import { AiApiError, askAssistant, type AiChatMessage } from "@/lib/api/ai";
 import { cn } from "@/lib/utils";
@@ -29,10 +31,16 @@ export default function AiAssistantPage() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | undefined>(undefined);
+  const [countdownActive, setCountdownActive] = useState(false);
+
+  useEffect(() => {
+    setCountdownActive(typeof retryAfterSeconds === "number" && retryAfterSeconds > 0);
+  }, [retryAfterSeconds]);
 
   async function sendMessage(text: string) {
     const message = text.trim();
-    if (!message || sending) return;
+    if (!message || sending || countdownActive) return;
 
     const accessToken = token ?? (await refreshToken());
     if (!accessToken) {
@@ -45,6 +53,7 @@ export default function AiAssistantPage() {
     setDraft("");
     setSending(true);
     setError(null);
+    setRetryAfterSeconds(undefined);
 
     try {
       const reply = await askAssistant(accessToken, message, history);
@@ -58,20 +67,22 @@ export default function AiAssistantPage() {
             setMessages((current) => [...current, { role: "assistant", text: reply }]);
             return;
           } catch (retryError) {
-            setError(
-              retryError instanceof AiApiError
-                ? retryError.message
-                : "The assistant could not answer right now.",
-            );
+            if (retryError instanceof AiApiError) {
+              setError(retryError.message);
+              setRetryAfterSeconds(retryError.retryAfterSeconds);
+            } else {
+              setError("The assistant could not answer right now.");
+            }
             return;
           }
         }
       }
-      setError(
-        sendError instanceof AiApiError
-          ? sendError.message
-          : "The assistant could not answer right now.",
-      );
+      if (sendError instanceof AiApiError) {
+        setError(sendError.message);
+        setRetryAfterSeconds(sendError.retryAfterSeconds);
+      } else {
+        setError("The assistant could not answer right now.");
+      }
     } finally {
       setSending(false);
     }
@@ -129,9 +140,15 @@ export default function AiAssistantPage() {
           </div>
 
           {error ? (
-            <p role="alert" className="mt-5 rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
-              {error}
-            </p>
+            <div className="mt-5 space-y-3">
+              <FormAlert variant="error" title="Assistant unavailable" description={error} />
+              {typeof retryAfterSeconds === "number" && retryAfterSeconds > 0 ? (
+                <div className="flex items-center gap-3">
+                  <RetryCountdown seconds={retryAfterSeconds} onElapsed={() => setCountdownActive(false)} />
+                  <p className="text-body-sm text-on-surface-muted">You can send another message when the timer ends.</p>
+                </div>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="mt-6 flex flex-wrap gap-2" aria-label="Example questions">
@@ -141,7 +158,7 @@ export default function AiAssistantPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={sending}
+                disabled={sending || countdownActive}
                 onClick={() => void sendMessage(suggestion)}
               >
                 {suggestion}
@@ -159,7 +176,7 @@ export default function AiAssistantPage() {
               aria-label="Ask the AI assistant"
               disabled={sending}
             />
-            <Button type="submit" loading={sending} disabled={!draft.trim()}>
+            <Button type="submit" loading={sending} disabled={!draft.trim() || countdownActive}>
               <Send className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Send</span>
             </Button>

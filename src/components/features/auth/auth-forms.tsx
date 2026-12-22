@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -85,12 +86,7 @@ export function LoginForm() {
       <Field label="Password" htmlFor="login-password" required>
         <Input id="login-password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
       </Field>
-
-      {error ? (
-        <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
-          {error}
-        </p>
-      ) : null}
+      {error ? <FormAlert variant="error" title="Sign-in failed" description={error} /> : null}
 
       <Button type="submit" variant="primary" className="w-full" loading={submitting}>
         Sign In
@@ -214,12 +210,7 @@ export function RegisterForm() {
       <Field label="Address" htmlFor="register-address">
         <Textarea id="register-address" name="address" placeholder="House, road, area…" />
       </Field>
-
-      {error ? (
-        <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
-          {error}
-        </p>
-      ) : null}
+      {error ? <FormAlert variant="error" title="Could not create account" description={error} /> : null}
 
       <Button type="submit" variant="primary" className="w-full" loading={submitting}>
         Create Account

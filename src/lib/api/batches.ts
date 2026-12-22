@@ -1,4 +1,4 @@
-import type { BatchCardData } from "@/components/features/batches/batch-card";
+﻿import type { BatchCardData } from "@/components/features/batches/batch-card";
 import {
   BATCH_PAGE_SIZE,
   type BatchDetail,
@@ -7,58 +7,28 @@ import {
   type CropSummary,
   type PaginatedResponse,
 } from "@/lib/api/types";
+import { ApiRequestError, requestJson } from "@/lib/api/http";
 
-export class ApiClientError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
+export class ApiClientError extends ApiRequestError {
+  constructor(
+    status: number,
+    message: string,
+    options: { code?: string; retryAfterSeconds?: number; isNetworkError?: boolean } = {},
+  ) {
+    super(message, { status, ...options });
     this.name = "ApiClientError";
-    this.status = status;
   }
 }
 
-function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
-}
-
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...init,
-      headers: { Accept: "application/json", ...(init?.headers ?? {}) },
-      cache: "no-store",
+function toClientError(error: unknown): never {
+  if (error instanceof ApiRequestError) {
+    throw new ApiClientError(error.status, error.message, {
+      code: error.code,
+      retryAfterSeconds: error.retryAfterSeconds,
+      isNetworkError: error.isNetworkError,
     });
-  } catch {
-    throw new ApiClientError(0, "Could not reach the KrishiHaat API. Please try again later.");
   }
-
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as
-      | { message?: unknown; code?: unknown; retryAfterSeconds?: unknown }
-      | null;
-    const serverMessage = typeof payload?.message === "string" ? payload.message.trim() : "";
-
-    if (response.status === 404) {
-      throw new ApiClientError(404, serverMessage || "The requested harvest batch was not found.");
-    }
-    if (response.status === 503) {
-      throw new ApiClientError(503, serverMessage || "KrishiHaat is temporarily unavailable. Please try again later.");
-    }
-    if (response.status === 429) {
-      throw new ApiClientError(429, serverMessage || "Too many requests. Please wait a moment and try again.");
-    }
-    if (response.status === 504) {
-      throw new ApiClientError(504, serverMessage || "The server took too long to respond. Please try again.");
-    }
-    throw new ApiClientError(
-      response.status,
-      serverMessage || "The harvest data could not be loaded right now. Please try again later.",
-    );
-  }
-
-  return (await response.json()) as T;
+  throw error;
 }
 
 function buildBatchQuery(params: BatchQueryParams): string {
@@ -78,14 +48,20 @@ function buildBatchQuery(params: BatchQueryParams): string {
 export async function getBatches(
   params: BatchQueryParams,
 ): Promise<PaginatedResponse<BatchSummary>> {
-  return apiFetch<PaginatedResponse<BatchSummary>>(`/api/batches?${buildBatchQuery(params)}`);
+  try {
+    return await requestJson<PaginatedResponse<BatchSummary>>(`/api/batches?${buildBatchQuery(params)}`);
+  } catch (error) {
+    toClientError(error);
+  }
 }
 
 export async function getBatchById(id: string): Promise<BatchDetail> {
-  const payload = await apiFetch<{ data: BatchDetail }>(
-    `/api/batches/${encodeURIComponent(id)}`,
-  );
-  return payload.data;
+  try {
+    const payload = await requestJson<{ data: BatchDetail }>(`/api/batches/${encodeURIComponent(id)}`);
+    return payload.data;
+  } catch (error) {
+    toClientError(error);
+  }
 }
 
 export async function getFeaturedBatches(limit = 6): Promise<BatchSummary[]> {
@@ -94,10 +70,12 @@ export async function getFeaturedBatches(limit = 6): Promise<BatchSummary[]> {
 }
 
 export async function getCrops(limit = 6): Promise<CropSummary[]> {
-  const result = await apiFetch<PaginatedResponse<CropSummary>>(
-    `/api/crops?page=1&limit=${limit}`,
-  );
-  return result.data;
+  try {
+    const result = await requestJson<PaginatedResponse<CropSummary>>(`/api/crops?page=1&limit=${limit}`);
+    return result.data;
+  } catch (error) {
+    toClientError(error);
+  }
 }
 
 /**
@@ -132,15 +110,18 @@ export function toBatchCardData(batch: BatchSummary): BatchCardData {
   };
 }
 
-export function formatHarvestDate(value: string): string {
-  const date = new Date(value);
+export function formatHarvestDate(isoDate: string): string {
+  const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) {
-    return value;
+    return "Harvest date to be announced";
   }
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Dhaka",
-  }).format(date);
+
+  const now = new Date();
+  const sameYear = date.getUTCFullYear() === now.getUTCFullYear();
+  return `Harvest: ${date.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+    timeZone: "UTC",
+  })}`;
 }

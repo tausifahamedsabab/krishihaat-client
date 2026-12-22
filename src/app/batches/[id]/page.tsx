@@ -25,18 +25,25 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
     if (error instanceof ApiClientError && error.status === 404) {
       notFound();
     }
+    const message =
+      error instanceof ApiClientError
+        ? error.message
+        : "This harvest batch could not be loaded right now.";
+    const isMaintenance = error instanceof ApiClientError && error.code === "MAINTENANCE_MODE";
     return (
       <section className="container py-14">
         <ErrorState
-          message={
-            error instanceof ApiClientError
-              ? error.message
-              : "This harvest batch could not be loaded right now."
-          }
+          title={isMaintenance ? "Under maintenance" : "Could not load this harvest batch"}
+          message={message}
           action={
-            <Button href="/batches" variant="outline">
-              Back to Harvest Batches
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button href={`/batches/${encodeURIComponent(id)}`} variant="outline">
+                Try again
+              </Button>
+              <Button href="/batches" variant="ghost">
+                Back to Harvest Batches
+              </Button>
+            </div>
           }
         />
       </section>

@@ -1,3 +1,5 @@
+﻿import { ApiRequestError, requestJson } from "@/lib/api/http";
+
 export interface InitiatePaymentResult {
   paymentId: string;
   orderId: string;
@@ -7,35 +9,31 @@ export interface InitiatePaymentResult {
   gatewayUrl: string;
 }
 
-export class PaymentApiError extends Error {}
-
-function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+export class PaymentApiError extends ApiRequestError {
+  constructor(message: string, status = 0, code?: string, retryAfterSeconds?: number) {
+    super(message, { status, code, retryAfterSeconds });
+    this.name = "PaymentApiError";
+  }
 }
 
 export async function initiatePayment(token: string, orderId: string): Promise<InitiatePaymentResult> {
-  let response: Response;
   try {
-    response = await fetch(`${getApiBaseUrl()}/api/payments/initiate`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
+    const payload = await requestJson<{ data?: InitiatePaymentResult }>(
+      "/api/payments/initiate",
+      {
+        method: "POST",
+        token,
+        body: JSON.stringify({ orderId }),
       },
-      body: JSON.stringify({ orderId }),
-    });
-  } catch {
-    throw new PaymentApiError("Could not reach the payment server. Please try again later.");
+    );
+    if (!payload?.data) {
+      throw new PaymentApiError("Payment could not be initiated.", 500);
+    }
+    return payload.data;
+  } catch (error) {
+    if (error instanceof ApiRequestError) {
+      throw new PaymentApiError(error.message, error.status, error.code, error.retryAfterSeconds);
+    }
+    throw error;
   }
-
-  const payload = (await response.json().catch(() => null)) as
-    | { success?: boolean; message?: string; data?: InitiatePaymentResult }
-    | null;
-
-  if (!response.ok || !payload?.success || !payload.data) {
-    throw new PaymentApiError(payload?.message ?? "Payment could not be initiated.");
-  }
-
-  return payload.data;
 }

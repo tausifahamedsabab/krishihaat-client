@@ -118,10 +118,11 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
       <div className="mt-8">
         {errorMessage ? (
           <ErrorState
+            title={errorMessage.toLowerCase().includes("maintenance") ? "Under maintenance" : "Could not load harvest batches"}
             message={errorMessage}
             action={
-              <Button href="/batches" variant="outline">
-                Retry
+              <Button href={buildHref(page)} variant="outline">
+                Try again
               </Button>
             }
           />

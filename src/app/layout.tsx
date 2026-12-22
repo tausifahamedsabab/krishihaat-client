@@ -3,6 +3,7 @@ import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { AuthProvider } from "@/components/providers/auth-provider";
+import { AppProviders } from "@/components/providers/app-providers";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
@@ -36,9 +37,11 @@ export default function RootLayout({
     <html lang="en" className={`${fraunces.variable} ${plusJakartaSans.variable}`}>
       <body className="flex min-h-screen flex-col">
         <AuthProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
+          <AppProviders>
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </AppProviders>
         </AuthProvider>
       </body>
     </html>

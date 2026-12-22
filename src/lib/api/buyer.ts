@@ -1,4 +1,5 @@
-import type { SessionUser } from "@/lib/auth-types";
+﻿import type { SessionUser } from "@/lib/auth-types";
+import { ApiRequestError, requestJson } from "@/lib/api/http";
 
 export interface BuyerOrderBatch {
   id: string;
@@ -81,37 +82,22 @@ export interface ProfileUpdateInput {
   farmName?: string | null;
 }
 
-class BuyerApiError extends Error {}
-
-function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+export class BuyerApiError extends ApiRequestError {
+  constructor(message: string, status = 0, code?: string, retryAfterSeconds?: number) {
+    super(message, { status, code, retryAfterSeconds });
+    this.name = "BuyerApiError";
+  }
 }
 
 async function buyerFetch<T>(token: string, path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
   try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...init,
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        ...(init?.headers ?? {}),
-      },
-    });
-  } catch {
-    throw new BuyerApiError("Could not reach the KrishiHaat API. Please try again later.");
+    return await requestJson<T>(path, { ...init, token });
+  } catch (error) {
+    if (error instanceof ApiRequestError) {
+      throw new BuyerApiError(error.message, error.status, error.code, error.retryAfterSeconds);
+    }
+    throw error;
   }
-
-  const payload = (await response.json().catch(() => null)) as
-    | { success?: boolean; message?: string; data?: T; pagination?: PaginatedResult<T>["pagination"] }
-    | null;
-
-  if (!response.ok || !payload?.success) {
-    throw new BuyerApiError(payload?.message ?? "Request failed. Please try again later.");
-  }
-
-  return payload as unknown as T;
 }
 
 interface ListResponse<T> {
@@ -178,5 +164,3 @@ export async function updateMyProfile(token: string, updates: ProfileUpdateInput
   });
   return payload.data;
 }
-
-export { BuyerApiError };
