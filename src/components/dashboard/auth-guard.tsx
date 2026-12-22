@@ -113,7 +113,13 @@ export function AuthGuard({
     </DashboardShell>
   );
 
-  if (isWrongRole && requiredRole !== "any") {
+  const isOperatorProfilePath = pathname === "/dashboard/operator/profile";
+  // A Buyer (role "user") hitting a route that requires the "operator"
+  // role is not a 403 dead end: show the operator application flow.
+  // Other roles keep the existing 403 behavior.
+  const isBuyerOnOperatorRoute = requiredRole === "operator" && user.role === "user";
+
+  if (isWrongRole && requiredRole !== "any" && !isBuyerOnOperatorRoute) {
     return shell(
       <ErrorScreen
         code="Error 403"
@@ -135,9 +141,7 @@ export function AuthGuard({
     );
   }
 
-  const isOperatorProfilePath = pathname === "/dashboard/operator/profile";
-
-  if (requiredRole === "operator" && !user.isVerified && !isOperatorProfilePath) {
+  if (requiredRole === "operator" && !isBuyerOnOperatorRoute && !user.isVerified && !isOperatorProfilePath) {
     return shell(
       <div className="mx-auto max-w-2xl py-14">
         <Card>
@@ -155,6 +159,41 @@ export function AuthGuard({
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Button href="/batches">Browse Harvest Batches</Button>
+              <Button href="/" variant="outline">
+                Back to Home
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>,
+    );
+  }
+
+  if (isBuyerOnOperatorRoute) {
+    // Buyer on an operator-required route: show the application flow.
+    // No farmName yet -> direct them to the buyer profile where they
+    // can add their farm/group name. With farmName -> under review.
+    return shell(
+      <div className="mx-auto max-w-2xl py-14">
+        <Card>
+          <CardContent className="py-10 text-center">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-tint text-on-accent-tint">
+              <ShieldCheck className="h-8 w-8" />
+            </span>
+            <h1 className="mt-5 font-display text-headline-lg font-semibold text-on-surface">
+              {user.farmName ? "Operator application pending" : "Become an Operator"}
+            </h1>
+            <p className="mx-auto mt-3 max-w-md text-body-md text-on-surface-muted">
+              {user.farmName
+                ? `Your operator application for “${user.farmName}” is being reviewed by a KrishiHaat admin. You will be able to create harvest batches once verification is approved.`
+                : "To create harvest batches, add your farm/group name. Fill in the Farm / Group Name on your profile, then we will review your operator application."}
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              {user.farmName ? (
+                <Button href="/batches">Browse Harvest Batches</Button>
+              ) : (
+                <Button href="/dashboard/user/profile">Add your farm / group name</Button>
+              )}
               <Button href="/" variant="outline">
                 Back to Home
               </Button>

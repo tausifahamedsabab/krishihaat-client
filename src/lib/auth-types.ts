@@ -13,6 +13,7 @@ export interface SessionUser {
   farmName: string | null;
   role: UserRole;
   isVerified: boolean;
+  operatorRejectionReason?: string | null;
 }
 
 function stringOrNull(value: unknown): string | null {
@@ -51,6 +52,8 @@ export function toSessionUser(raw: unknown): SessionUser | null {
     farmName: stringOrNull(record.farmName),
     role,
     isVerified: record.isVerified === true,
+    operatorRejectionReason:
+      typeof record.operatorRejectionReason === "string" ? record.operatorRejectionReason : null,
   };
 }
 

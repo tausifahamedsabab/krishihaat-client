@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/components/providers/auth-provider";
 import { BuyerApiError, getMyProfile, updateMyProfile } from "@/lib/api/buyer";
-import type { SessionUser } from "@/lib/auth-types";
+import { SELL_HARVEST_PATH, type SessionUser } from "@/lib/auth-types";
 import { DISTRICT_OPTIONS } from "@/lib/districts";
 
 /** Shared profile form for buyer, operator and admin dashboards. Role and verification are read-only. */
@@ -165,13 +165,50 @@ export function ProfileForm() {
             </Field>
           </div>
 
-          <Field label="Farm / Group Name" htmlFor="profile-farm" hint="Farmer groups: this is reviewed when you apply for operator access.">
+          <Field
+            label="Farm / Group Name"
+            htmlFor="profile-farm"
+            hint="Required to apply for operator access. A non-empty value marks your operator application for admin review."
+          >
             <Input id="profile-farm" name="farmName" defaultValue={profile.farmName ?? ""} placeholder="e.g. Barind Mango Growers" />
           </Field>
 
           <Field label="Address" htmlFor="profile-address">
             <Textarea id="profile-address" name="address" defaultValue={profile.address ?? ""} placeholder="House, road, area…" />
           </Field>
+
+          {profile.role !== "admin" ? (
+          <div className="space-y-2 rounded-md border border-border bg-surface p-4">
+            <h3 className="font-headline text-headline-sm font-semibold text-on-surface">Apply to Become an Operator</h3>
+            <p className="text-body-md text-on-surface-muted">
+              Add your farm/group name above to apply to become a verified operator. You will be able to create harvest batches after KrishiHaat admin approval.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {profile.role === "operator" && profile.isVerified ? (
+                <Badge tone="green">
+                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Approved
+                </Badge>
+              ) : profile.operatorRejectionReason ? (
+                <Badge tone="danger">Rejected</Badge>
+              ) : profile.farmName ? (
+                <Badge tone="amber">Pending review</Badge>
+              ) : (
+                <Badge tone="neutral">Not applied</Badge>
+              )}
+            </div>
+            {profile.role === "operator" && profile.isVerified ? (
+              <Button href={SELL_HARVEST_PATH} variant="primary" size="sm">
+                Go to your operator dashboard
+              </Button>
+            ) : null}
+            {profile.operatorRejectionReason ? (
+              <p className="rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
+                Rejection reason: {profile.operatorRejectionReason}
+              </p>
+            ) : null}
+          </div>
+          ) : null}
 
           {saveError ? (
             <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
