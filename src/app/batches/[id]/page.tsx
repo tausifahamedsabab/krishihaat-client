@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarDays, MapPin, Package, Truck } from "lucide-react";
 
 import { BatchStatusBadge, formatBdt } from "@/components/features/batches/batch-card";
-import { PreorderWidget } from "@/components/features/batches/preorder-widget";
+import { PreorderSection } from "@/components/features/batches/preorder-section";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -167,7 +167,7 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start" aria-label="Pre-order summary">
-          <PreorderWidget batch={batch} />
+          <PreorderSection batch={batch} />
         </aside>
       </div>
     </section>

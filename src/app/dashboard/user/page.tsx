@@ -1,14 +1,61 @@
 "use client";
 
-import { ArrowRight, Bot, PackagePlus, Wallet } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Banknote,
+  Clock3,
+  PackagePlus,
+} from "lucide-react";
 
+import { StatCard } from "@/components/features/stat-card";
+import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { StatCardSkeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/components/providers/auth-provider";
+import { BuyerApiError, getBuyerStats, type BuyerStats } from "@/lib/api/buyer";
+import { formatBdt } from "@/components/features/batches/batch-card";
 
 export default function BuyerOverviewPage() {
-  const { user } = useAuth();
+  const { user, token, refreshToken } = useAuth();
+  const [stats, setStats] = useState<BuyerStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const loadStats = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getBuyerStats(token);
+      setStats(data);
+    } catch (loadError) {
+      setError(
+        loadError instanceof BuyerApiError
+          ? loadError.message
+          : "Your dashboard statistics could not be loaded.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats, retryCount]);
+
   const firstName = user?.name.split(/\s+/)[0] ?? "there";
+
+  async function handleRetry() {
+    await refreshToken();
+    setRetryCount((value) => value + 1);
+  }
 
   return (
     <div>
@@ -17,50 +64,103 @@ export default function BuyerOverviewPage() {
         Good morning, {firstName}
       </h1>
       <p className="mt-2 max-w-2xl text-body-lg text-on-surface-muted">
-        Your seasonal pre-orders, payments and harvest updates live here.
+        Your seasonal pre-orders and payments, updated from your orders.
       </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="py-6">
-            <PackagePlus className="h-6 w-6 text-primary" aria-hidden="true" />
-            <h2 className="mt-3 font-title text-title-md font-semibold">My Orders</h2>
-            <p className="mt-1 text-body-md text-on-surface-muted">
-              Track every pre-order from pending payment to delivery.
-            </p>
-            <Button href="/dashboard/user/orders" variant="outline" size="sm" className="mt-4">
-              View orders
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-6">
-            <Wallet className="h-6 w-6 text-primary" aria-hidden="true" />
-            <h2 className="mt-3 font-title text-title-md font-semibold">Payment History</h2>
-            <p className="mt-1 text-body-md text-on-surface-muted">
-              Review your SSLCommerz payment records and statuses.
-            </p>
-            <Button href="/dashboard/user/payments" variant="outline" size="sm" className="mt-4">
-              View payments
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-6">
-            <Bot className="h-6 w-6 text-primary" aria-hidden="true" />
-            <h2 className="mt-3 font-title text-title-md font-semibold">AI Assistant</h2>
-            <p className="mt-1 text-body-md text-on-surface-muted">
-              Ask about seasonal mangoes, delivery districts, or storage.
-            </p>
-            <Button href="/dashboard/user/ai-assistant" variant="outline" size="sm" className="mt-4">
-              Open assistant
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      {error ? (
+        <div className="mt-8">
+          <ErrorState
+            message={error}
+            action={
+              <Button variant="outline" onClick={() => void handleRetry()}>
+                Retry
+              </Button>
+            }
+          />
+        </div>
+      ) : loading || !stats ? (
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <span className="sr-only">Loading your statistics…</span>
+        </div>
+      ) : (
+        <>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Total Orders"
+              value={String(stats.totalOrders)}
+              icon={<PackagePlus className="h-5 w-5" aria-hidden="true" />}
+            />
+            <StatCard
+              label="Active Orders"
+              value={String(stats.activeOrders)}
+              sublabel={`${stats.pendingOrders} pending payment`}
+              icon={<Clock3 className="h-5 w-5" aria-hidden="true" />}
+            />
+            <StatCard
+              label="Paid Orders"
+              value={String(stats.paidOrders)}
+              icon={<BadgeCheck className="h-5 w-5" aria-hidden="true" />}
+            />
+            <StatCard
+              label="Total Paid"
+              value={formatBdt(stats.totalPaidAmount)}
+              sublabel="SSLCommerz validated payments"
+              icon={<Banknote className="h-5 w-5" aria-hidden="true" />}
+            />
+          </div>
+
+          <Card className="mt-6">
+            <CardContent className="py-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-headline text-headline-md font-semibold text-on-surface">
+                  Recent Orders
+                </h2>
+                <Button href="/dashboard/user/orders" variant="outline" size="sm">
+                  View all
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+
+              {stats.recentOrders.length === 0 ? (
+                <EmptyState
+                  className="mt-5 border-0 bg-cream"
+                  title="No pre-orders yet"
+                  description="When you pre-order a harvest, it will appear here with its payment and delivery status."
+                  action={<Button href="/batches">Explore Open Batches</Button>}
+                />
+              ) : (
+                <ul className="mt-5 divide-y divide-border">
+                  {stats.recentOrders.map((order) => (
+                    <li key={order.id} className="flex flex-wrap items-center gap-3 py-3">
+                      <span className="min-w-0 flex-1">
+                        <Link
+                          href="/dashboard/user/orders"
+                          className="block truncate font-title text-title-md font-semibold text-on-surface hover:text-primary"
+                        >
+                          {order.batch.title ?? "Harvest batch"}
+                        </Link>
+                        <span className="text-label-md tabular-nums text-on-surface-muted">
+                          {order.quantityKg} kg · {formatBdt(order.totalAmount)} ·{" "}
+                          {new Date(order.createdAt).toLocaleDateString("en-GB", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </span>
+                      <StatusBadge status={order.status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       <Card className="mt-6">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 py-6">

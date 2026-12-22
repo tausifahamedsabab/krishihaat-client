@@ -12,25 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { authClient, validatePasswordComplexity } from "@/lib/auth-client";
 import { getDashboardPathForRole, toSessionUser } from "@/lib/auth-types";
 
-const DISTRICT_OPTIONS = [
-  "Dhaka",
-  "Chattogram",
-  "Sylhet",
-  "Rajshahi",
-  "Khulna",
-  "Barishal",
-  "Rangpur",
-  "Mymensingh",
-  "Chapainawabganj",
-  "Dinajpur",
-  "Naogaon",
-  "Chandpur",
-  "Satkhira",
-  "Munshiganj",
-  "Bogura",
-  "Tangail",
-  "Narsingdi",
-] as const;
+import { DISTRICT_OPTIONS } from "@/lib/districts";
 
 function GoogleMark() {
   return (

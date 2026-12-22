@@ -1,0 +1,285 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Wallet } from "lucide-react";
+
+import { formatBdt } from "@/components/features/batches/batch-card";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/components/providers/auth-provider";
+import { BuyerApiError, listBuyerPayments, type BuyerPayment } from "@/lib/api/buyer";
+import { cn } from "@/lib/utils";
+
+const STATUS_OPTIONS = [
+  { value: "", label: "All statuses" },
+  { value: "initiated", label: "Initiated" },
+  { value: "validated", label: "Validated" },
+  { value: "failed", label: "Failed" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "refund_pending", label: "Refund Pending" },
+];
+
+function formatDateTime(value: string): string {
+  return new Date(value).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export default function BuyerPaymentsPage() {
+  const { token, refreshToken } = useAuth();
+
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [payments, setPayments] = useState<BuyerPayment[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const loadPayments = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await listBuyerPayments(token, { page, limit: 10, status: status || undefined });
+      setPayments(result.data);
+      setTotal(result.pagination.total);
+      setTotalPages(result.pagination.totalPages);
+      setSelectedId((current) =>
+        current && result.data.some((payment) => payment.id === current)
+          ? current
+          : (result.data[0]?.id ?? null),
+      );
+    } catch (loadError) {
+      setError(
+        loadError instanceof BuyerApiError
+          ? loadError.message
+          : "Your payment history could not be loaded.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token, page, status]);
+
+  useEffect(() => {
+    void loadPayments();
+  }, [loadPayments, retryCount]);
+
+  async function handleRetry() {
+    await refreshToken();
+    setRetryCount((value) => value + 1);
+  }
+
+  const selectedPayment = payments.find((payment) => payment.id === selectedId) ?? null;
+
+  return (
+    <div>
+      <p className="text-label-lg font-semibold uppercase tracking-wide text-accent">Payment History</p>
+      <h1 className="mt-1 font-display text-display-lg-mobile font-semibold text-on-surface sm:text-headline-lg">
+        SSLCommerz Payment Logs
+      </h1>
+      <p className="mt-2 text-body-lg text-on-surface-muted">
+        Only your own validated payment records are shown here.
+      </p>
+
+      <div className="mt-6 max-w-xs">
+        <Field label="Status" htmlFor="payments-status">
+          <Select
+            id="payments-status"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+
+      {error ? (
+        <div className="mt-6">
+          <ErrorState
+            message={error}
+            action={
+              <Button variant="outline" onClick={() => void handleRetry()}>
+                Retry
+              </Button>
+            }
+          />
+        </div>
+      ) : loading ? (
+        <div className="mt-6 space-y-3" aria-busy="true">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+          <span className="sr-only">Loading your payments…</span>
+        </div>
+      ) : payments.length === 0 ? (
+        <EmptyState
+          className="mt-6"
+          icon={Wallet}
+          title="No payments yet"
+          description={
+            status
+              ? "No payments match this status yet."
+              : "Payments for your pre-orders will appear here once checkout is completed."
+          }
+          action={<Button href="/dashboard/user/orders">View my orders</Button>}
+        />
+      ) : (
+        <>
+          <Card className="mt-6 hidden overflow-hidden md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-body-md">
+                <thead>
+                  <tr className="border-b border-border bg-cream text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">
+                    <th scope="col" className="px-5 py-3">Transaction ID</th>
+                    <th scope="col" className="px-5 py-3">Order</th>
+                    <th scope="col" className="px-5 py-3">Amount</th>
+                    <th scope="col" className="px-5 py-3">Status</th>
+                    <th scope="col" className="px-5 py-3">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {payments.map((payment) => (
+                    <tr
+                      key={payment.id}
+                      onClick={() => setSelectedId(payment.id)}
+                      className={cn(
+                        "cursor-pointer transition-colors hover:bg-sage/40",
+                        payment.id === selectedId && "bg-sage/50",
+                      )}
+                    >
+                      <th scope="row" className="max-w-44 truncate px-5 py-4 font-mono text-label-md font-semibold text-on-surface">
+                        {payment.tranId ?? "—"}
+                      </th>
+                      <td className="px-5 py-4 font-mono text-label-md text-on-surface-muted">
+                        …{payment.orderId.slice(-8)}
+                      </td>
+                      <td className="px-5 py-4 font-semibold tabular-nums">
+                        {formatBdt(payment.amount)} {payment.currency}
+                      </td>
+                      <td className="px-5 py-4"><StatusBadge status={payment.status} /></td>
+                      <td className="px-5 py-4 text-on-surface-muted">{formatDateTime(payment.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <div className="mt-6 space-y-3 md:hidden">
+            {payments.map((payment) => (
+              <button
+                key={payment.id}
+                type="button"
+                onClick={() => setSelectedId(payment.id)}
+                aria-pressed={payment.id === selectedId}
+                className={cn(
+                  "w-full rounded-md border bg-surface p-4 text-left shadow-card",
+                  payment.id === selectedId ? "border-primary" : "border-border",
+                )}
+              >
+                <span className="flex items-start justify-between gap-3">
+                  <span className="font-semibold tabular-nums text-on-surface">
+                    {formatBdt(payment.amount)} {payment.currency}
+                  </span>
+                  <StatusBadge status={payment.status} />
+                </span>
+                <span className="mt-1 block truncate font-mono text-label-md text-on-surface-muted">
+                  {payment.tranId ?? "No transaction ID yet"}
+                </span>
+                <span className="text-label-sm text-on-surface-muted">{formatDateTime(payment.createdAt)}</span>
+              </button>
+            ))}
+          </div>
+
+          {selectedPayment ? (
+            <Card className="mt-6">
+              <CardContent className="py-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-headline text-headline-md font-semibold text-on-surface">
+                    Payment details
+                  </h2>
+                  <StatusBadge status={selectedPayment.status} />
+                </div>
+                <dl className="mt-5 grid gap-4 text-body-md sm:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Transaction ID</dt>
+                    <dd className="mt-1 break-all font-mono text-label-md">{selectedPayment.tranId ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Order reference</dt>
+                    <dd className="mt-1 break-all font-mono text-label-md">…{selectedPayment.orderId.slice(-8)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Amount</dt>
+                    <dd className="mt-1 font-semibold tabular-nums">
+                      {formatBdt(selectedPayment.amount)} {selectedPayment.currency}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Order status</dt>
+                    <dd className="mt-1">
+                      {selectedPayment.orderStatus ? (
+                        <StatusBadge status={selectedPayment.orderStatus} />
+                      ) : (
+                        "—"
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Initiated</dt>
+                    <dd className="mt-1">{formatDateTime(selectedPayment.createdAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Validated at</dt>
+                    <dd className="mt-1">{selectedPayment.validatedAt ? formatDateTime(selectedPayment.validatedAt) : "—"}</dd>
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <div className="mt-6 flex items-center justify-between gap-3">
+            <p className="text-label-md tabular-nums text-on-surface-muted" aria-live="polite">
+              Showing {payments.length} of {total} payments
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+              >
+                Next
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
