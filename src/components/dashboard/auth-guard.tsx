@@ -144,7 +144,9 @@ export function AuthGuard({
     );
   }
 
-  if (requiredRole === "operator" && !user.isVerified) {
+  const isOperatorProfilePath = pathname === "/dashboard/operator/profile";
+
+  if (requiredRole === "operator" && !user.isVerified && !isOperatorProfilePath) {
     return shell(
       <div className="mx-auto max-w-2xl py-14">
         <Card>
