@@ -66,7 +66,10 @@ export async function getBatches(
 }
 
 export async function getBatchById(id: string): Promise<BatchDetail> {
-  return apiFetch<BatchDetail>(`/api/batches/${encodeURIComponent(id)}`);
+  const payload = await apiFetch<{ data: BatchDetail }>(
+    `/api/batches/${encodeURIComponent(id)}`,
+  );
+  return payload.data;
 }
 
 export async function getFeaturedBatches(limit = 6): Promise<BatchSummary[]> {
