@@ -41,19 +41,19 @@ The original export (`design/stitch_krishihaat_farm_marketplace_homepage/`) is u
 | `banana-basket.webp` | `krishihaat_harvest_batches/images/image_9.png` | `8241c4780c76…` | 1 | 1200x896, 1,583 KB | 1200x896, 99 KB | harvest_batches |
 | `woven-basket-illustration.webp` | inline base64 PNG in `krishihaat_harvest_batches/code.html` | `bd9f6762da55…` | 1 (embedded only) | 1024x1024, 858 KB | 1024x1024, 25 KB | harvest_batches |
 
-## Generated crop fallback illustrations
+## Crop-specific vegetable illustrations (user-provided)
 
-The Stitch export contains no photography for these four vegetables, so
-flat, clearly illustrative fallbacks were drawn locally with Pillow
-(1200×896, sage panel on cream, WebP q88) instead of reusing an unrelated
-photo. They are placeholders pending real crop photography.
+The Stitch export contains no photography for these four vegetables.
+The user manually generated and provided these crop-specific illustrations
+(placed in `public/images/design/` with the exact filenames below). They
+replace the earlier temporary Pillow placeholders.
 
-| File | Crop | Method | Size |
-|---|---|---|---|
-| `cauliflower-illustration.webp` | Cauliflower | Generated (Pillow flat illustration) | ~8 KB |
-| `cabbage-illustration.webp` | Cabbage | Generated (Pillow flat illustration) | ~13 KB |
-| `carrot-illustration.webp` | Carrot | Generated (Pillow flat illustration) | ~9 KB |
-| `radish-illustration.webp` | Radish | Generated (Pillow flat illustration) | ~8 KB |
+| File | Crop | Format (verified) | Dimensions | Size | Provenance |
+|---|---|---|---|---|---|
+| `radish-illustration.webp` | Radish | WebP (RGB) | 1157×864 | 1,610,410 B | User-provided generated illustration |
+| `cabbage-illustration.webp` | Cabbage | WebP (RGB) | 1157×864 | 1,556,522 B | User-provided generated illustration |
+| `cauliflower-illustration.webp` | Cauliflower | WebP (RGB) | 1157×864 | 405,508 B | User-provided generated illustration; supplied file was JPEG-encoded with a `.webp` name, converted to valid WebP (same filename/content) |
+| `carrot-illustration.webp` | Carrot | WebP (RGB) | 1157×864 | 442,918 B | User-provided generated illustration; supplied file was JPEG-encoded with a `.webp` name, converted to valid WebP (same filename/content) |
 
 The potato batches use the genuine potato photograph
 (`munshiganj-potatoes.webp`); no non-potato crop references it.
