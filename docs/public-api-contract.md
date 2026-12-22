@@ -18,6 +18,11 @@ Pagination: server-side, 9 items per page on the listing.
 
 ## BatchSummary fields
 
-`id, title, crop {id,name}, category, district, harvestDate (ISO), pricePerKg, deliveryCharge, minOrderKg, totalKg, availableKg, status, farmName, farmVerified, imageUrl?, description?`
+`id, title, crop {id,name}, category, district, harvestDate (ISO), pricePerKg, deliveryCharge, minOrderKg, totalKg, availableKg, status, listingType ("ready" | "upcoming"), farmName, farmVerified, imageUrl?, description?`
+
+`listingType` classifies availability: `ready` means the product is already
+harvested/prepared (harvest date today or in the past), `upcoming` means a
+future harvest that can be preordered (harvest date strictly in the future).
+Legacy batches without the field are interpreted as `upcoming`.
 
 Money amounts are BDT numbers calculated server-side by the backend.

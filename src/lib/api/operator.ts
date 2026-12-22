@@ -47,6 +47,7 @@ export interface CreateBatchInput {
   minOrderKg: number;
   deliveryCharge: number;
   imageUrl?: string;
+  listingType: "ready" | "upcoming";
 }
 
 export class OperatorApiError extends ApiRequestError {

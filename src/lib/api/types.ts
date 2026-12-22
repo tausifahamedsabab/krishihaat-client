@@ -37,6 +37,7 @@ export interface BatchSummary {
   totalKg: number;
   availableKg: number;
   status: string;
+  listingType: "ready" | "upcoming";
   farmName: string;
   farmVerified?: boolean;
   imageUrl?: string;

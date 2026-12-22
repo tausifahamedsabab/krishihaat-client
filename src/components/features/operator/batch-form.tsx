@@ -126,6 +126,7 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
       minOrderKg: Number(formData.get("minOrderKg")),
       deliveryCharge: Number(formData.get("deliveryCharge") ?? 0),
       imageUrl: imageUrl || undefined,
+      listingType: String(formData.get("listingType") ?? "upcoming") as "ready" | "upcoming",
     };
 
     setSubmitting(true);
@@ -176,6 +177,11 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
   const harvestDateValue = initialBatch
     ? new Date(initialBatch.harvestDate).toISOString().slice(0, 10)
     : "";
+  const listingType = initialBatch?.listingType ?? "upcoming";
+  const harvestDateHint =
+    listingType === "ready"
+      ? "Ready batches may use today's or a past harvest date."
+      : "Upcoming batches require a harvest date strictly in the future.";
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl">
@@ -215,10 +221,47 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
                 ))}
               </Select>
             </Field>
-            <Field label="Harvest Date" htmlFor="batch-harvest-date" required>
+            <Field label="Harvest Date" htmlFor="batch-harvest-date" required hint={harvestDateHint}>
               <Input id="batch-harvest-date" name="harvestDate" type="date" required defaultValue={harvestDateValue} />
             </Field>
           </div>
+
+          <Field label="Availability">
+            <div className="space-y-2" role="radiogroup" aria-label="Batch availability">
+              <label htmlFor="batch-listing-type-ready" className="flex items-start gap-2">
+                <input
+                  id="batch-listing-type-ready"
+                  type="radio"
+                  name="listingType"
+                  value="ready"
+                  defaultChecked={listingType === "ready"}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="font-semibold">Ready for immediate sale</span>
+                  <span className="block text-body-md text-on-surface-muted">
+                    Available now; the harvest date may be today or a past date.
+                  </span>
+                </span>
+              </label>
+              <label htmlFor="batch-listing-type-upcoming" className="flex items-start gap-2">
+                <input
+                  id="batch-listing-type-upcoming"
+                  type="radio"
+                  name="listingType"
+                  value="upcoming"
+                  defaultChecked={listingType === "upcoming"}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="font-semibold">Upcoming harvest (Preorder)</span>
+                  <span className="block text-body-md text-on-surface-muted">
+                    Available after the harvest date; the harvest date must be in the future.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Total Kg Available" htmlFor="batch-total" required>
