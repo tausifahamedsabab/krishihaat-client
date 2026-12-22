@@ -35,12 +35,26 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as
+      | { message?: unknown; code?: unknown; retryAfterSeconds?: unknown }
+      | null;
+    const serverMessage = typeof payload?.message === "string" ? payload.message.trim() : "";
+
     if (response.status === 404) {
-      throw new ApiClientError(404, "The requested harvest batch was not found.");
+      throw new ApiClientError(404, serverMessage || "The requested harvest batch was not found.");
+    }
+    if (response.status === 503) {
+      throw new ApiClientError(503, serverMessage || "KrishiHaat is temporarily unavailable. Please try again later.");
+    }
+    if (response.status === 429) {
+      throw new ApiClientError(429, serverMessage || "Too many requests. Please wait a moment and try again.");
+    }
+    if (response.status === 504) {
+      throw new ApiClientError(504, serverMessage || "The server took too long to respond. Please try again.");
     }
     throw new ApiClientError(
       response.status,
-      "The harvest data could not be loaded right now. Please try again later.",
+      serverMessage || "The harvest data could not be loaded right now. Please try again later.",
     );
   }
 
