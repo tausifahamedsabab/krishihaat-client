@@ -123,6 +123,31 @@ export async function updateBatch(
   return payload.data;
 }
 
+export interface StockArrivalResult {
+  batch: OperatorBatch;
+  allocation: { released: number; allocated: string[] };
+}
+
+/**
+ * Adds incoming stock to an owned batch. The server atomically increments the
+ * stock and then allocates it to the FIFO preorder queue, so the response
+ * carries the server-confirmed batch and the allocation summary.
+ */
+export async function addBatchStock(
+  token: string,
+  batchId: string,
+  quantityKg: number,
+): Promise<StockArrivalResult> {
+  const payload = await operatorFetch<{
+    data: OperatorBatch;
+    preorderAllocation: { released: number; allocated: string[] };
+  }>(token, `/api/batches/${encodeURIComponent(batchId)}/stock-arrivals`, {
+    method: "POST",
+    body: JSON.stringify({ quantityKg }),
+  });
+  return { batch: payload.data, allocation: payload.preorderAllocation };
+}
+
 export async function deleteBatch(token: string, id: string): Promise<void> {
   await operatorFetch(token, `/api/batches/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

@@ -56,8 +56,7 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
       ? Math.max(0, Math.min(100, Math.round(((batch.totalKg - batch.availableKg) / batch.totalKg) * 100)))
       : 0;
   const isSoldOut = batch.availableKg <= 0;
-  // Legacy batches without listingType are upcoming.
-  const isReady = (batch.listingType ?? "upcoming") === "ready";
+  const isTerminal = batch.status === "Delivered" || batch.status === "Cancelled";
 
   return (
     <section className="container py-10 lg:py-14">
@@ -81,10 +80,12 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
               className="aspect-[4/3] w-full object-cover"
             />
             <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-              <BatchStatusBadge status={isSoldOut ? "Sold Out" : batch.status} />
-              <Badge tone={isReady ? "green" : "info"} dot>
-                {isReady ? "Available Now · Normal Order" : "Upcoming · Preorder"}
-              </Badge>
+              <BatchStatusBadge status={batch.status} />
+              {!isTerminal ? (
+                <Badge tone={isSoldOut ? "amber" : "green"} dot>
+                  {isSoldOut ? "Stock Out · Preorder" : "Available Now · Normal Order"}
+                </Badge>
+              ) : null}
             </div>
           </div>
 

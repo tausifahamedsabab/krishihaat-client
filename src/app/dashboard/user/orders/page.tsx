@@ -5,7 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, PackageOpen } from "lucide-react";
 
 import { formatBdt } from "@/components/features/batches/batch-card";
-import { OrderTypeBadge } from "@/components/features/orders/order-type-badge";
+import {
+  OrderTypeBadge,
+  PreorderStateBadge,
+  formatAllocationDeadline,
+} from "@/components/features/orders/order-type-badge";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,6 +37,18 @@ function formatDate(value: string): string {
     month: "short",
     year: "numeric",
   });
+}
+
+/**
+ * Payment is only possible when the server allows it: queued preorders wait
+ * for stock allocation (the server rejects them anyway), and legacy
+ * preorders without queue state keep the original immediate-payment flow.
+ */
+function canPay(order: BuyerOrder): boolean {
+  if (order.status !== "pending_payment") return false;
+  if (order.orderType !== "preorder") return true;
+  if (!order.preorderState) return true;
+  return order.preorderState === "allocated";
 }
 
 export default function BuyerOrdersPage() {
@@ -215,7 +231,12 @@ export default function BuyerOrdersPage() {
                       </th>
                       <td className="px-5 py-4 tabular-nums">{order.quantityKg} kg</td>
                       <td className="px-5 py-4 font-semibold tabular-nums">{formatBdt(order.totalAmount)}</td>
-                      <td className="px-5 py-4"><StatusBadge status={order.status} /></td>
+                      <td className="px-5 py-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge status={order.status} />
+                          <PreorderStateBadge preorderState={order.preorderState} />
+                        </div>
+                      </td>
                       <td className="px-5 py-4 text-on-surface-muted">{formatDate(order.createdAt)}</td>
                     </tr>
                   ))}
@@ -244,6 +265,7 @@ export default function BuyerOrdersPage() {
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-2 text-label-md text-on-surface-muted">
                   <OrderTypeBadge orderType={order.orderType} />
+                  <PreorderStateBadge preorderState={order.preorderState} />
                   <span className="tabular-nums">
                     {order.quantityKg} kg · {formatBdt(order.totalAmount)} · {formatDate(order.createdAt)}
                   </span>
@@ -261,6 +283,7 @@ export default function BuyerOrdersPage() {
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
                     <OrderTypeBadge orderType={selectedOrder.orderType} />
+                    <PreorderStateBadge preorderState={selectedOrder.preorderState} />
                     <StatusBadge status={selectedOrder.status} />
                   </div>
                 </div>
@@ -304,8 +327,17 @@ export default function BuyerOrdersPage() {
                       </span>
                     </dd>
                   </div>
+                  {selectedOrder.preorderState === "allocated" ? (
+                    <div>
+                      <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Payment deadline</dt>
+                      <dd className="mt-1 font-semibold text-danger">
+                        {formatAllocationDeadline(selectedOrder.allocationExpiresAt) ??
+                          "24 hours after allocation"}
+                      </dd>
+                    </div>
+                  ) : null}
                 </dl>
-                {selectedOrder.status === "pending_payment" ? (
+                {selectedOrder.status === "pending_payment" && canPay(selectedOrder) ? (
                   <div className="mt-6">
                     <Button
                       loading={payingOrderId === selectedOrder.id}
@@ -317,7 +349,18 @@ export default function BuyerOrdersPage() {
                     <p className="mt-2 text-label-sm text-on-surface-muted">
                       You will be redirected to the secure SSLCommerz gateway. Stock is only confirmed after server-side validation.
                     </p>
+                    {selectedOrder.preorderState === "allocated" && selectedOrder.allocationExpiresAt ? (
+                      <p className="mt-2 text-label-sm text-danger">
+                        Pay before {formatAllocationDeadline(selectedOrder.allocationExpiresAt)} or the allocation is released to the next preorder.
+                      </p>
+                    ) : null}
                   </div>
+                ) : selectedOrder.status === "pending_payment" ? (
+                  <p className="mt-6 rounded-xl bg-accent-tint px-4 py-3 text-body-md text-on-accent-tint">
+                    {selectedOrder.preorderState === "queued"
+                      ? "Your preorder is queued. Stock is allocated to the oldest preorders first; payment opens once stock is allocated."
+                      : "Payment is not available for this order right now."}
+                  </p>
                 ) : null}
               </CardContent>
             </Card>

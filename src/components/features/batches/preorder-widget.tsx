@@ -16,8 +16,6 @@ import { ApiRequestError } from "@/lib/api/http";
 export interface PreorderWidgetBatch {
   id: string;
   status: string;
-  listingType?: "ready" | "upcoming";
-  harvestDate: string;
   pricePerKg: number;
   deliveryCharge: number;
   minOrderKg: number;
@@ -47,11 +45,6 @@ const deliveryDistricts = [
   "Mymensingh",
 ] as const;
 
-/** UTC calendar day, mirroring the server's harvest-date rule. */
-function startOfUtcDay(date: Date): number {
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-}
-
 export function PreorderWidget({
   batch,
   isAuthenticated = false,
@@ -63,15 +56,11 @@ export function PreorderWidget({
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | undefined>(undefined);
   const [countdownActive, setCountdownActive] = useState(false);
 
-  const isSoldOut = batch.availableKg <= 0;
-  // Legacy batches without listingType are upcoming.
-  const isReady = (batch.listingType ?? "upcoming") === "ready";
-  // Ready stock is harvested/prepared: today's or a past harvest date stays
-  // orderable. Upcoming batches need a strictly future UTC harvest day.
-  const harvestDay = startOfUtcDay(new Date(batch.harvestDate));
-  const today = startOfUtcDay(new Date());
-  const isHarvestPassed = !isReady && harvestDay <= today;
-  const isOpen = batch.status === "Open" && !isSoldOut && !isHarvestPassed;
+  // Availability depends only on stock and batch status: Open and Dispatched
+  // batches sell available stock; Delivered/Cancelled are closed. A stocked
+  // out batch takes preorders instead.
+  const isTerminal = batch.status === "Delivered" || batch.status === "Cancelled";
+  const isStockOut = batch.availableKg <= 0;
 
   const totals = useMemo(() => {
     const subtotal = quantityKg * batch.pricePerKg;
@@ -83,7 +72,7 @@ export function PreorderWidget({
       ? "Quantity must be a whole number of kilograms."
       : quantityKg < batch.minOrderKg
         ? `Minimum order is ${batch.minOrderKg} kg for this batch.`
-        : quantityKg > batch.availableKg
+        : !isStockOut && quantityKg > batch.availableKg
           ? `Only ${batch.availableKg} kg is available.`
           : null;
 
@@ -120,27 +109,40 @@ export function PreorderWidget({
     <form
       onSubmit={handleSubmit}
       className="rounded-md border border-border bg-surface p-5 shadow-card sm:p-6"
-      aria-label={isReady ? "Order this harvest" : "Pre-order this harvest"}
+      aria-label={
+        isTerminal
+          ? "Batch ordering is closed"
+          : isStockOut
+            ? "Preorder this harvest"
+            : "Order this harvest"
+      }
     >
       <h2 className="font-headline text-headline-md font-semibold text-on-surface">
-        {isReady ? "Normal Order" : "Preorder"}
+        {isTerminal ? "Batch Closed" : isStockOut ? "Preorder" : "Normal Order"}
       </h2>
       <p className="mt-1 text-body-md text-on-surface-muted">
         Farm-gate price{" "}
         <span className="font-semibold tabular-nums text-primary">{formatBdt(batch.pricePerKg)} / kg</span>{" "}
         · Minimum {batch.minOrderKg} kg
       </p>
+      {isStockOut && !isTerminal ? (
+        <p className="mt-3 rounded-xl bg-accent-tint px-4 py-3 text-body-md text-on-accent-tint">
+          This harvest is stocked out. Preorders join a first-come, first-served queue:
+          when new stock arrives it is allocated to the oldest preorder first (full
+          quantity only), and you get 24 hours to pay once allocated.
+        </p>
+      ) : null}
 
       <div className="mt-5 space-y-4">
         <Field label="Full Name" htmlFor="order-full-name" required>
-          <Input id="order-full-name" name="fullName" autoComplete="name" placeholder="Your full name" required disabled={!isOpen} />
+          <Input id="order-full-name" name="fullName" autoComplete="name" placeholder="Your full name" required disabled={isTerminal} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Phone Number" htmlFor="order-phone" required>
-            <Input id="order-phone" name="phone" type="tel" autoComplete="tel" placeholder="01XXX-XXXXXX" required disabled={!isOpen} />
+            <Input id="order-phone" name="phone" type="tel" autoComplete="tel" placeholder="01XXX-XXXXXX" required disabled={isTerminal} />
           </Field>
           <Field label="Delivery District" htmlFor="order-district" required>
-            <Select id="order-district" name="district" required defaultValue="" disabled={!isOpen}>
+            <Select id="order-district" name="district" required defaultValue="" disabled={isTerminal}>
               <option value="" disabled>
                 Select district
               </option>
@@ -153,7 +155,7 @@ export function PreorderWidget({
           </Field>
         </div>
         <Field label="Delivery Address" htmlFor="order-address" required>
-          <Textarea id="order-address" name="address" placeholder="House, road, area…" required disabled={!isOpen} />
+          <Textarea id="order-address" name="address" placeholder="House, road, area…" required disabled={isTerminal} />
         </Field>
 
         <Field
@@ -168,7 +170,7 @@ export function PreorderWidget({
               variant="outline"
               size="icon"
               aria-label="Decrease quantity"
-              disabled={!isOpen || quantityKg <= batch.minOrderKg}
+              disabled={isTerminal || quantityKg <= batch.minOrderKg}
               onClick={() => setQuantityKg((value) => Math.max(batch.minOrderKg, value - 1))}
             >
               <Minus className="h-4 w-4" aria-hidden="true" />
@@ -178,10 +180,10 @@ export function PreorderWidget({
               name="quantityKg"
               type="number"
               min={batch.minOrderKg}
-              max={batch.availableKg}
+              max={isStockOut ? undefined : batch.availableKg}
               step={1}
               value={quantityKg}
-              disabled={!isOpen}
+              disabled={isTerminal}
               onChange={(event) => setQuantityKg(Number(event.target.value))}
               aria-invalid={Boolean(quantityError)}
             />
@@ -190,8 +192,12 @@ export function PreorderWidget({
               variant="outline"
               size="icon"
               aria-label="Increase quantity"
-              disabled={!isOpen || quantityKg >= batch.availableKg}
-              onClick={() => setQuantityKg((value) => Math.min(batch.availableKg, value + 1))}
+              disabled={isTerminal || (!isStockOut && quantityKg >= batch.availableKg)}
+              onClick={() =>
+                setQuantityKg((value) =>
+                  isStockOut ? value + 1 : Math.min(batch.availableKg, value + 1),
+                )
+              }
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -219,7 +225,7 @@ export function PreorderWidget({
 
       {submitError ? (
         <div className="mt-4 space-y-3">
-          <FormAlert variant="error" title={isReady ? "Could not place order" : "Could not place pre-order"} description={submitError} />
+          <FormAlert variant="error" title={isStockOut ? "Could not place pre-order" : "Could not place order"} description={submitError} />
           {typeof retryAfterSeconds === "number" && retryAfterSeconds > 0 && countdownActive ? (
             <div className="flex items-center gap-3">
               <RetryCountdown seconds={retryAfterSeconds} onElapsed={() => setCountdownActive(false)} />
@@ -230,27 +236,19 @@ export function PreorderWidget({
       ) : null}
 
       <div className="mt-5">
-        {isSoldOut ? (
-          <Button type="button" variant="destructive" disabled className="w-full">
-            Sold Out
-          </Button>
-        ) : !isOpen ? (
+        {isTerminal ? (
           <Button type="button" variant="outline" disabled className="w-full">
-            {isHarvestPassed
-              ? "Ordering closed for this harvest"
-              : isReady
-                ? "Ordering is closed for this batch"
-                : "Pre-ordering is closed for this batch"}
+            Ordering is closed for this batch
           </Button>
         ) : isAuthenticated ? (
           <Button type="submit" variant="primary" loading={submitting} disabled={Boolean(quantityError) || countdownActive} className="w-full">
-            {isReady ? "Order Now" : "Pre-order Now"}
+            {isStockOut ? "Preorder Now" : "Order Now"}
           </Button>
         ) : (
           <div className="space-y-2">
             <Button href={`/login?next=${encodeURIComponent(`/batches/${batch.id}`)}`} variant="primary" className="w-full">
               <Lock className="h-4 w-4" aria-hidden="true" />
-              {isReady ? "Sign in to Order" : "Sign in to Pre-order"}
+              {isStockOut ? "Sign in to Pre-order" : "Sign in to Order"}
             </Button>
             <p className="text-center text-label-sm text-on-surface-muted">
               Create a free account, then return to complete your order.

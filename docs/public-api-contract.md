@@ -20,9 +20,10 @@ Pagination: server-side, 9 items per page on the listing.
 
 `id, title, crop {id,name}, category, district, harvestDate (ISO), pricePerKg, deliveryCharge, minOrderKg, totalKg, availableKg, status, listingType ("ready" | "upcoming"), farmName, farmVerified, imageUrl?, description?`
 
-`listingType` classifies availability: `ready` means the product is already
-harvested/prepared (harvest date today or in the past), `upcoming` means a
-future harvest that can be preordered (harvest date strictly in the future).
-Legacy batches without the field are interpreted as `upcoming`.
+`listingType` is a legacy classification retained for compatibility; it no
+longer decides whether a buyer can order. Availability now comes from
+`availableKg` and `status`: Open/Dispatched batches with stock sell a Normal
+Order, zero stock shows Stock Out with a Preorder option, and
+Delivered/Cancelled batches accept no new orders.
 
 Money amounts are BDT numbers calculated server-side by the backend.

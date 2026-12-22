@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { StatCard } from "@/components/features/stat-card";
+import { OrderTypeBadge } from "@/components/features/orders/order-type-badge";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -152,7 +153,10 @@ export default function BuyerOverviewPage() {
                           })}
                         </span>
                       </span>
-                      <StatusBadge status={order.status} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <OrderTypeBadge orderType={order.orderType} />
+                        <StatusBadge status={order.status} />
+                      </div>
                     </li>
                   ))}
                 </ul>

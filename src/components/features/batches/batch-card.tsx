@@ -21,7 +21,6 @@ export interface BatchCardData {
   imageSrc: string;
   imageAlt: string;
   status: string;
-  listingType?: "ready" | "upcoming";
 }
 
 const numberFormatter = new Intl.NumberFormat("en-US");
@@ -44,10 +43,9 @@ export function BatchStatusBadge({ status }: { status: string }) {
 }
 
 export function BatchCard({ batch }: { batch: BatchCardData }) {
-  const isSoldOut = batch.kgLeft <= 0 || batch.status.toLowerCase() === "soldout";
-  const isFewLeft = !isSoldOut && batch.kgLeft > 0 && batch.kgLeft <= 100;
-  // Legacy batches without listingType are upcoming.
-  const isReady = (batch.listingType ?? "upcoming") === "ready";
+  const isTerminal = batch.status === "Delivered" || batch.status === "Cancelled";
+  const isStockOut = batch.kgLeft <= 0 || batch.status.toLowerCase() === "soldout";
+  const isFewLeft = !isStockOut && batch.kgLeft > 0 && batch.kgLeft <= 100;
   const progressPercent =
     batch.totalKg && batch.totalKg > 0
       ? Math.max(0, Math.min(100, Math.round(((batch.totalKg - batch.kgLeft) / batch.totalKg) * 100)))
@@ -64,15 +62,17 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className={cn(
               "object-cover transition-transform duration-image-zoom ease-image-zoom group-hover:scale-105",
-              isSoldOut && "opacity-70 grayscale-[35%]",
+              isStockOut && "opacity-70 grayscale-[35%]",
             )}
           />
         </Link>
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          <BatchStatusBadge status={isSoldOut ? "Sold Out" : batch.status} />
-          <Badge tone={isReady ? "green" : "info"} dot>
-            {isReady ? "Available Now · Normal Order" : "Upcoming · Preorder"}
-          </Badge>
+          <BatchStatusBadge status={batch.status} />
+          {!isTerminal ? (
+            <Badge tone={isStockOut ? "amber" : "green"} dot>
+              {isStockOut ? "Stock Out · Preorder" : "Available Now · Normal Order"}
+            </Badge>
+          ) : null}
           {isFewLeft ? <StatusBadge status="few_left" /> : null}
         </div>
       </div>
@@ -128,14 +128,14 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
               <div className="h-full rounded-full bg-accent" style={{ width: `${progressPercent}%` }} />
             </div>
             <p className="mt-1.5 text-label-sm font-semibold text-on-accent-tint">
-              {isSoldOut
-                ? "Fully booked"
+              {isStockOut
+                ? "Stock out"
                 : `${numberFormatter.format(batch.kgLeft)} kg left · ${progressPercent}% booked`}
             </p>
           </div>
         ) : (
           <p className="mt-3 text-label-md font-semibold text-primary-deep">
-            {isSoldOut ? "Fully booked" : `${numberFormatter.format(batch.kgLeft)} kg left`}
+            {isStockOut ? "Stock out" : `${numberFormatter.format(batch.kgLeft)} kg left`}
           </p>
         )}
 
@@ -147,9 +147,13 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
         </div>
 
         <div className="pt-3">
-          {isSoldOut ? (
+          {isTerminal ? (
             <Button variant="outline" disabled className="w-full">
-              Batch Sold Out
+              Batch Closed
+            </Button>
+          ) : isStockOut ? (
+            <Button href={`/batches/${batch.id}`} variant="primary" className="w-full">
+              Preorder
             </Button>
           ) : (
             <Button href={`/batches/${batch.id}`} variant="primary" className="w-full">

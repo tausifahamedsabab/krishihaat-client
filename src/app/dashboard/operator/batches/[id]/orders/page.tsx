@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import {
   Banknote,
@@ -19,10 +19,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
   OperatorApiError,
+  addBatchStock,
   listBatchOrders,
   type BatchOrdersResult,
 } from "@/lib/api/operator";
@@ -37,6 +40,10 @@ export default function OperatorBatchOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [stockKg, setStockKg] = useState("");
+  const [addingStock, setAddingStock] = useState(false);
+  const [stockError, setStockError] = useState<string | null>(null);
+  const [stockSuccess, setStockSuccess] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     if (!token) return;
@@ -64,6 +71,39 @@ export default function OperatorBatchOrdersPage() {
     setRetryCount((value) => value + 1);
   }
 
+  async function handleAddStock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!token) return;
+
+    const quantityKg = Number(stockKg);
+    if (!Number.isInteger(quantityKg) || quantityKg <= 0) {
+      setStockError("Enter a whole number of kilograms greater than zero.");
+      return;
+    }
+
+    setAddingStock(true);
+    setStockError(null);
+    setStockSuccess(null);
+    try {
+      const response = await addBatchStock(token, batchId, quantityKg);
+      setStockKg("");
+      setStockSuccess(
+        `Stock updated: ${response.batch.availableKg} kg available. ` +
+          `${response.allocation.allocated.length} preorder(s) allocated, ` +
+          `${response.allocation.released} expired allocation(s) released.`,
+      );
+      await loadOrders();
+    } catch (stockFailure) {
+      setStockError(
+        stockFailure instanceof OperatorApiError
+          ? stockFailure.message
+          : "Stock could not be added.",
+      );
+    } finally {
+      setAddingStock(false);
+    }
+  }
+
   return (
     <div>
       <p className="text-label-lg font-semibold uppercase tracking-wide text-accent">Batch Orders</p>
@@ -73,6 +113,59 @@ export default function OperatorBatchOrdersPage() {
       <p className="mt-2 text-body-lg text-on-surface-muted">
         Buyers who ordered this batch, with payment status from validated records.
       </p>
+
+      {result && !error ? (
+        <Card className="mt-6">
+          <div className="space-y-3 p-5">
+            <h2 className="font-headline text-headline-md font-semibold text-on-surface">
+              Add incoming stock
+            </h2>
+            <p className="text-body-md text-on-surface-muted">
+              New stock is offered to the oldest queued preorders first. Available now:{" "}
+              <span className="font-semibold tabular-nums text-on-surface">
+                {result.batch.availableKg} kg
+              </span>
+              .
+            </p>
+            {result.batch.status === "Open" || result.batch.status === "Dispatched" ? (
+              <form onSubmit={handleAddStock} className="flex flex-wrap items-end gap-3">
+                <Field
+                  label="Quantity (kg)"
+                  htmlFor="stock-arrival-kg"
+                  required
+                  className="w-full max-w-xs"
+                >
+                  <Input
+                    id="stock-arrival-kg"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={stockKg}
+                    onChange={(event) => setStockKg(event.target.value)}
+                  />
+                </Field>
+                <Button type="submit" loading={addingStock}>
+                  Add stock
+                </Button>
+              </form>
+            ) : (
+              <p className="text-label-md text-on-surface-muted">
+                Stock can only be added to open or dispatched batches.
+              </p>
+            )}
+            {stockError ? (
+              <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
+                {stockError}
+              </p>
+            ) : null}
+            {stockSuccess ? (
+              <p role="status" className="rounded-xl bg-sage px-4 py-3 text-body-md text-primary-deep">
+                {stockSuccess}
+              </p>
+            ) : null}
+          </div>
+        </Card>
+      ) : null}
 
       {error ? (
         <div className="mt-8">
