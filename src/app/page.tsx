@@ -11,6 +11,7 @@ import {
   Sprout,
 } from "lucide-react";
 
+import { SellYourHarvestButton } from "@/components/layout/sell-your-harvest-button";
 import { BatchCard } from "@/components/features/batches/batch-card";
 import { BatchGrid } from "@/components/features/batches/batch-grid";
 import { SectionHeading } from "@/components/features/section-heading";
@@ -143,9 +144,7 @@ export default async function HomePage() {
                 Browse Harvests
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </Button>
-              <Button href="/register" variant="accent" size="lg">
-                Sell Your Harvest
-              </Button>
+              <SellYourHarvestButton variant="accent" size="lg" />
             </div>
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4">
               <div>
@@ -392,9 +391,7 @@ export default async function HomePage() {
             <Button href="/batches" variant="accent" size="lg">
               Start Pre-ordering
             </Button>
-            <Button href="/register" variant="outline" size="lg" className="border-white/40 bg-transparent text-white hover:bg-white/10">
-              Sell Your Harvest
-            </Button>
+            <SellYourHarvestButton variant="outline" size="lg" className="border-white/40 bg-transparent text-white hover:bg-white/10" />
           </div>
         </div>
       </section>

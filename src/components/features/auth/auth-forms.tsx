@@ -70,13 +70,17 @@ export function LoginForm() {
     const next = safeNextPath(searchParams.get("next")) ?? "/dashboard/user";
     const { error: googleError } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: next,
+      // Better Auth redirects from the backend origin, so a relative callback
+      // would resolve to the backend (e.g. :5000). Use the frontend origin.
+      callbackURL: `${window.location.origin}${next}`,
     });
     if (googleError) {
       setError(formErrorMessage(googleError, "Google sign-in could not be started."));
       setGoogleSubmitting(false);
     }
   }
+
+  const loginNextPath = safeNextPath(searchParams.get("next"));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -97,7 +101,14 @@ export function LoginForm() {
       </Button>
       <p className="text-center text-body-md text-on-surface-muted">
         New to KrishiHaat?{" "}
-        <Link href="/register" className="font-semibold text-primary hover:underline">
+        <Link
+          href={
+            loginNextPath
+              ? `/register?next=${encodeURIComponent(loginNextPath)}`
+              : "/register"
+          }
+          className="font-semibold text-primary hover:underline"
+        >
           Create an account
         </Link>
       </p>
@@ -107,6 +118,8 @@ export function LoginForm() {
 
 export function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const registerNextPath = safeNextPath(searchParams.get("next"));
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -141,7 +154,7 @@ export function RegisterForm() {
       district: district || undefined,
       address: address || undefined,
       farmName: farmName || undefined,
-      callbackURL: "/dashboard/user",
+      callbackURL: `${window.location.origin}${registerNextPath ?? "/dashboard/user"}`,
     });
 
     if (signUpError || !data?.user) {
@@ -151,7 +164,7 @@ export function RegisterForm() {
     }
 
     const sessionUser = toSessionUser(data.user);
-    router.push(sessionUser ? getDashboardPathForRole(sessionUser.role) : "/dashboard/user");
+    router.push(registerNextPath ?? (sessionUser ? getDashboardPathForRole(sessionUser.role) : "/dashboard/user"));
     router.refresh();
   }
 
@@ -160,7 +173,7 @@ export function RegisterForm() {
     setError(null);
     const { error: googleError } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/dashboard/user",
+      callbackURL: `${window.location.origin}${registerNextPath ?? "/dashboard/user"}`,
     });
     if (googleError) {
       setError(formErrorMessage(googleError, "Google sign-in could not be started."));
@@ -221,7 +234,14 @@ export function RegisterForm() {
       </Button>
       <p className="text-center text-body-md text-on-surface-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-primary hover:underline">
+        <Link
+          href={
+            registerNextPath
+              ? `/login?next=${encodeURIComponent(registerNextPath)}`
+              : "/login"
+          }
+          className="font-semibold text-primary hover:underline"
+        >
           Sign in
         </Link>
       </p>

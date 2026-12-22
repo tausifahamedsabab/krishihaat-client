@@ -2,6 +2,7 @@ import Image from "next/image";
 import { BadgeCheck, Banknote, Handshake, Leaf } from "lucide-react";
 
 import { SectionHeading } from "@/components/features/section-heading";
+import { SellYourHarvestButton } from "@/components/layout/sell-your-harvest-button";
 import { Button } from "@/components/ui/button";
 
 const values = [
@@ -53,9 +54,7 @@ export default function AboutPage() {
               <Button href="/batches" size="lg">
                 Browse Harvests
               </Button>
-              <Button href="/register" variant="accent" size="lg">
-                Sell Your Harvest
-              </Button>
+              <SellYourHarvestButton variant="accent" size="lg" />
             </div>
           </div>
           <div className="leaf-mask overflow-hidden shadow-card-hover">

@@ -54,6 +54,22 @@ export function toSessionUser(raw: unknown): SessionUser | null {
   };
 }
 
+/** Actual product-creation page for selling a harvest (verified operators only). */
+export const SELL_HARVEST_PATH = "/dashboard/operator/batches/new";
+
+/**
+ * Destination for "Sell Your Harvest" buttons.
+ * Authenticated users go straight to the selling page (AuthGuard still
+ * enforces operator/verification rules there). Unauthenticated users go to
+ * login with `next` preserved so they can choose Login or Register and
+ * land back on the selling page afterwards.
+ */
+export function getSellHarvestHref(isAuthenticated: boolean): string {
+  return isAuthenticated
+    ? SELL_HARVEST_PATH
+    : `/login?next=${encodeURIComponent(SELL_HARVEST_PATH)}`;
+}
+
 export function getDashboardPathForRole(role: UserRole): string {
   switch (role) {
     case "operator":

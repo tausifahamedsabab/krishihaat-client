@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
+import { SellYourHarvestButton } from "@/components/layout/sell-your-harvest-button";
 import { useAuth } from "@/components/providers/auth-provider";
 import { getDashboardPathForRole } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
@@ -61,9 +62,7 @@ export function SiteHeader() {
             </>
           ) : (
             <>
-              <Button href="/register" variant="outline" size="default" className="hidden xl:inline-flex">
-                Sell Your Harvest
-              </Button>
+              <SellYourHarvestButton variant="outline" size="default" className="hidden xl:inline-flex" />
               <Button href="/login" variant="ghost" size="default">
                 Sign in
               </Button>
@@ -127,9 +126,7 @@ export function SiteHeader() {
                   <Button href="/login" variant="outline" className="flex-1">
                     Sign in
                   </Button>
-                  <Button href="/register" variant="outline" className="flex-1">
-                    Sell Your Harvest
-                  </Button>
+                  <SellYourHarvestButton variant="outline" className="flex-1" />
                 </>
               )}
             </div>

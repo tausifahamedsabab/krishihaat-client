@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import type { Metadata } from "next";
 
@@ -23,7 +24,9 @@ export default function RegisterPage() {
           or register your farm group to start selling.
         </p>
         <div className="mt-8">
-          <RegisterForm />
+          <Suspense fallback={null}>
+            <RegisterForm />
+          </Suspense>
         </div>
       </div>
       <div className="leaf-mask hidden overflow-hidden shadow-card-hover lg:block">
