@@ -41,7 +41,7 @@ export default function AdminCropsPage() {
     setLoading(true);
     setError(null);
     try {
-      const result = await listAdminCrops(token, { page: 1, limit: 100 });
+      const result = await listAdminCrops(token, { page: 1, limit: 50 });
       setCrops(result.data);
     } catch (loadError) {
       setError(loadError instanceof AdminApiError ? loadError.message : "Crops could not be loaded.");

@@ -167,7 +167,7 @@ export async function listBatchOrders(
 export async function listActiveCrops(token: string): Promise<CropSummary[]> {
   const payload = await operatorFetch<PaginatedResponse<CropSummary>>(
     token,
-    "/api/crops?page=1&limit=100",
+    "/api/crops?page=1&limit=50",
   );
   return payload.data;
 }
