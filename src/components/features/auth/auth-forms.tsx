@@ -2,12 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { authClient, validatePasswordComplexity } from "@/lib/auth-client";
+import { getDashboardPathForRole, toSessionUser } from "@/lib/auth-types";
 
 const DISTRICT_OPTIONS = [
   "Dhaka",
@@ -40,16 +43,60 @@ function GoogleMark() {
   );
 }
 
-export function LoginForm() {
-  const [notice, setNotice] = useState<string | null>(null);
+function safeNextPath(value: string | null): string | null {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : null;
+}
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+function formErrorMessage(error: { message?: string } | null, fallback: string): string {
+  return error?.message?.trim() ? error.message : fallback;
+}
+
+export function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice("Sign-in will be available once authentication is connected.");
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+
+    setSubmitting(true);
+    setError(null);
+
+    const { data, error: signInError } = await authClient.signIn.email({ email, password });
+
+    if (signInError || !data?.user) {
+      setError(formErrorMessage(signInError, "Sign-in failed. Please check your email and password."));
+      setSubmitting(false);
+      return;
+    }
+
+    const sessionUser = toSessionUser(data.user);
+    const next = safeNextPath(searchParams.get("next"));
+    router.push(next ?? (sessionUser ? getDashboardPathForRole(sessionUser.role) : "/dashboard/user"));
+    router.refresh();
+  }
+
+  async function handleGoogle() {
+    setGoogleSubmitting(true);
+    setError(null);
+    const next = safeNextPath(searchParams.get("next")) ?? "/dashboard/user";
+    const { error: googleError } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: next,
+    });
+    if (googleError) {
+      setError(formErrorMessage(googleError, "Google sign-in could not be started."));
+      setGoogleSubmitting(false);
+    }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate={false}>
+    <form onSubmit={handleSubmit} className="space-y-4">
       <Field label="Email Address" htmlFor="login-email" required>
         <Input id="login-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
       </Field>
@@ -57,16 +104,16 @@ export function LoginForm() {
         <Input id="login-password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
       </Field>
 
-      {notice ? (
-        <p role="status" className="rounded-xl bg-sage px-4 py-3 text-body-md text-primary-deep">
-          {notice}
+      {error ? (
+        <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
+          {error}
         </p>
       ) : null}
 
-      <Button type="submit" variant="primary" className="w-full">
+      <Button type="submit" variant="primary" className="w-full" loading={submitting}>
         Sign In
       </Button>
-      <Button type="button" variant="outline" className="w-full">
+      <Button type="button" variant="outline" className="w-full" loading={googleSubmitting} onClick={() => void handleGoogle()}>
         <GoogleMark />
         Continue with Google
       </Button>
@@ -81,15 +128,70 @@ export function LoginForm() {
 }
 
 export function RegisterForm() {
-  const [notice, setNotice] = useState<string | null>(null);
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice("Registration will be available once authentication is connected.");
+    const formData = new FormData(event.currentTarget);
+
+    const name = String(formData.get("name") ?? "").trim();
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    const phone = String(formData.get("phone") ?? "").trim();
+    const district = String(formData.get("district") ?? "").trim();
+    const address = String(formData.get("address") ?? "").trim();
+    const farmName = String(formData.get("farmName") ?? "").trim();
+
+    const passwordError = validatePasswordComplexity(password);
+    setFieldError(passwordError);
+    if (passwordError) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    const { data, error: signUpError } = await authClient.signUp.email({
+      name,
+      email,
+      password,
+      phone: phone || undefined,
+      district: district || undefined,
+      address: address || undefined,
+      farmName: farmName || undefined,
+      callbackURL: "/dashboard/user",
+    });
+
+    if (signUpError || !data?.user) {
+      setError(formErrorMessage(signUpError, "Registration failed. Please try again."));
+      setSubmitting(false);
+      return;
+    }
+
+    const sessionUser = toSessionUser(data.user);
+    router.push(sessionUser ? getDashboardPathForRole(sessionUser.role) : "/dashboard/user");
+    router.refresh();
+  }
+
+  async function handleGoogle() {
+    setGoogleSubmitting(true);
+    setError(null);
+    const { error: googleError } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/dashboard/user",
+    });
+    if (googleError) {
+      setError(formErrorMessage(googleError, "Google sign-in could not be started."));
+      setGoogleSubmitting(false);
+    }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate={false}>
+    <form onSubmit={handleSubmit} className="space-y-4">
       <Field label="Full Name" htmlFor="register-name" required>
         <Input id="register-name" name="name" autoComplete="name" placeholder="Your full name" required />
       </Field>
@@ -122,6 +224,7 @@ export function RegisterForm() {
         label="Password"
         htmlFor="register-password"
         required
+        error={fieldError ?? undefined}
         hint="At least 6 characters with one uppercase and one lowercase letter."
       >
         <Input id="register-password" name="password" type="password" autoComplete="new-password" placeholder="Create a password" required minLength={6} />
@@ -130,16 +233,16 @@ export function RegisterForm() {
         <Textarea id="register-address" name="address" placeholder="House, road, area…" />
       </Field>
 
-      {notice ? (
-        <p role="status" className="rounded-xl bg-sage px-4 py-3 text-body-md text-primary-deep">
-          {notice}
+      {error ? (
+        <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
+          {error}
         </p>
       ) : null}
 
-      <Button type="submit" variant="primary" className="w-full">
+      <Button type="submit" variant="primary" className="w-full" loading={submitting}>
         Create Account
       </Button>
-      <Button type="button" variant="outline" className="w-full">
+      <Button type="button" variant="outline" className="w-full" loading={googleSubmitting} onClick={() => void handleGoogle()}>
         <GoogleMark />
         Continue with Google
       </Button>

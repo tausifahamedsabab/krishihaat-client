@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import type { Metadata } from "next";
 
@@ -20,7 +21,9 @@ export default function LoginPage() {
           Access your pre-orders, payment history and operator dashboard.
         </p>
         <div className="mt-8">
-          <LoginForm />
+          <Suspense fallback={null}>
+            <LoginForm />
+          </Suspense>
         </div>
       </div>
       <div className="leaf-mask hidden overflow-hidden shadow-card-hover lg:block">

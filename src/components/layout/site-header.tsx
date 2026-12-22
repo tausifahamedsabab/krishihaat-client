@@ -7,6 +7,8 @@ import { Menu, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
+import { useAuth } from "@/components/providers/auth-provider";
+import { getDashboardPathForRole } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -18,6 +20,7 @@ const navItems = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const { user, isPending, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -44,13 +47,31 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
-          <Button href="/register" variant="outline" size="default">
-            Sell Your Harvest
-          </Button>
-          <Button href="/batches" variant="primary" size="default">
-            Browse Harvests
-          </Button>
+        <div className="hidden items-center gap-2 md:flex">
+          {isPending ? (
+            <span aria-hidden="true" className="h-9 w-24 animate-pulse rounded-full bg-sage/70" />
+          ) : user ? (
+            <>
+              <Button href={getDashboardPathForRole(user.role)} variant="primary" size="default">
+                My Dashboard
+              </Button>
+              <Button variant="ghost" size="default" onClick={() => void signOut()}>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button href="/register" variant="outline" size="default" className="hidden xl:inline-flex">
+                Sell Your Harvest
+              </Button>
+              <Button href="/login" variant="ghost" size="default">
+                Sign in
+              </Button>
+              <Button href="/batches" variant="primary" size="default">
+                Browse Harvests
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -89,12 +110,28 @@ export function SiteHeader() {
               );
             })}
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <Button href="/batches" variant="primary" className="flex-1">
-                Browse Harvests
-              </Button>
-              <Button href="/register" variant="outline" className="flex-1">
-                Sell Your Harvest
-              </Button>
+              {user ? (
+                <>
+                  <Button href={getDashboardPathForRole(user.role)} variant="primary" className="flex-1">
+                    My Dashboard
+                  </Button>
+                  <Button variant="outline" className="flex-1" onClick={() => void signOut()}>
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button href="/batches" variant="primary" className="flex-1">
+                    Browse Harvests
+                  </Button>
+                  <Button href="/login" variant="outline" className="flex-1">
+                    Sign in
+                  </Button>
+                  <Button href="/register" variant="outline" className="flex-1">
+                    Sell Your Harvest
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </nav>
