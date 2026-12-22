@@ -77,3 +77,6 @@ this repo automatically.
   server returns 503 and the UI shows that state honestly.
 - Checkout redirects to SSLCommerz from My Orders; payment confirmation
   always happens server-side (see server `DECISIONS.md`).
+- Git history: the assignment requires ≥20 client commits; the project is
+  at 14 after G10. The remaining commits should come from future meaningful
+  work (deployment, E2E tests, manual-QA fixes) — not filler commits.
