@@ -25,7 +25,7 @@ export function PreorderSection({ batch }: { batch: PreorderWidgetBatch & { id: 
   }) {
     const token = await getAccessToken();
     if (!token || !user) {
-      throw new Error("Please sign in to place a pre-order.");
+      throw new Error("Please sign in to place an order.");
     }
 
     await createBuyerOrder(token, {

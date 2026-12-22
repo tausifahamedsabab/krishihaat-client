@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BadgeCheck, CalendarDays, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export interface BatchCardData {
@@ -21,6 +21,7 @@ export interface BatchCardData {
   imageSrc: string;
   imageAlt: string;
   status: string;
+  listingType?: "ready" | "upcoming";
 }
 
 const numberFormatter = new Intl.NumberFormat("en-US");
@@ -45,6 +46,8 @@ export function BatchStatusBadge({ status }: { status: string }) {
 export function BatchCard({ batch }: { batch: BatchCardData }) {
   const isSoldOut = batch.kgLeft <= 0 || batch.status.toLowerCase() === "soldout";
   const isFewLeft = !isSoldOut && batch.kgLeft > 0 && batch.kgLeft <= 100;
+  // Legacy batches without listingType are upcoming.
+  const isReady = (batch.listingType ?? "upcoming") === "ready";
   const progressPercent =
     batch.totalKg && batch.totalKg > 0
       ? Math.max(0, Math.min(100, Math.round(((batch.totalKg - batch.kgLeft) / batch.totalKg) * 100)))
@@ -67,6 +70,9 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
         </Link>
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <BatchStatusBadge status={isSoldOut ? "Sold Out" : batch.status} />
+          <Badge tone={isReady ? "green" : "info"} dot>
+            {isReady ? "Available Now · Normal Order" : "Upcoming · Preorder"}
+          </Badge>
           {isFewLeft ? <StatusBadge status="few_left" /> : null}
         </div>
       </div>

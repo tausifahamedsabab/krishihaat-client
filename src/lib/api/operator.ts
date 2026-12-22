@@ -29,6 +29,7 @@ export interface OperatorBatchOrder {
   deliveryCharge: number;
   totalAmount: number;
   status: string;
+  orderType?: "normal" | "preorder";
   paymentStatus: string | null;
   paymentTranId: string | null;
   delivery: { fullName: string; phone: string; district: string; address: string };

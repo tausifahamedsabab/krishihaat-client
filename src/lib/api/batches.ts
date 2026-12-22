@@ -107,6 +107,7 @@ export function toBatchCardData(batch: BatchSummary): BatchCardData {
       ? batch.title
       : `Illustration of a harvest basket for ${batch.crop.name} from ${batch.district}`,
     status: batch.status,
+    listingType: batch.listingType,
   };
 }
 

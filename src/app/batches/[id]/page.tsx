@@ -5,6 +5,7 @@ import { BadgeCheck, CalendarDays, MapPin, Package, Truck } from "lucide-react";
 import { BatchStatusBadge, formatBdt } from "@/components/features/batches/batch-card";
 import { PreorderSection } from "@/components/features/batches/preorder-section";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { ApiClientError, formatHarvestDate, getBatchById } from "@/lib/api/batches";
@@ -55,6 +56,8 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
       ? Math.max(0, Math.min(100, Math.round(((batch.totalKg - batch.availableKg) / batch.totalKg) * 100)))
       : 0;
   const isSoldOut = batch.availableKg <= 0;
+  // Legacy batches without listingType are upcoming.
+  const isReady = (batch.listingType ?? "upcoming") === "ready";
 
   return (
     <section className="container py-10 lg:py-14">
@@ -77,8 +80,11 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
               priority
               className="aspect-[4/3] w-full object-cover"
             />
-            <div className="absolute left-4 top-4">
+            <div className="absolute left-4 top-4 flex flex-wrap gap-2">
               <BatchStatusBadge status={isSoldOut ? "Sold Out" : batch.status} />
+              <Badge tone={isReady ? "green" : "info"} dot>
+                {isReady ? "Available Now · Normal Order" : "Upcoming · Preorder"}
+              </Badge>
             </div>
           </div>
 
@@ -173,7 +179,7 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
           </div>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start" aria-label="Pre-order summary">
+        <aside className="lg:sticky lg:top-24 lg:self-start" aria-label="Order summary">
           <PreorderSection batch={batch} />
         </aside>
       </div>

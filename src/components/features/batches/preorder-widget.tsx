@@ -16,6 +16,7 @@ import { ApiRequestError } from "@/lib/api/http";
 export interface PreorderWidgetBatch {
   id: string;
   status: string;
+  listingType?: "ready" | "upcoming";
   harvestDate: string;
   pricePerKg: number;
   deliveryCharge: number;
@@ -46,6 +47,11 @@ const deliveryDistricts = [
   "Mymensingh",
 ] as const;
 
+/** UTC calendar day, mirroring the server's harvest-date rule. */
+function startOfUtcDay(date: Date): number {
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
 export function PreorderWidget({
   batch,
   isAuthenticated = false,
@@ -58,8 +64,14 @@ export function PreorderWidget({
   const [countdownActive, setCountdownActive] = useState(false);
 
   const isSoldOut = batch.availableKg <= 0;
-  const isExpired = new Date(batch.harvestDate).getTime() < Date.now();
-  const isOpen = batch.status === "Open" && !isSoldOut && !isExpired;
+  // Legacy batches without listingType are upcoming.
+  const isReady = (batch.listingType ?? "upcoming") === "ready";
+  // Ready stock is harvested/prepared: today's or a past harvest date stays
+  // orderable. Upcoming batches need a strictly future UTC harvest day.
+  const harvestDay = startOfUtcDay(new Date(batch.harvestDate));
+  const today = startOfUtcDay(new Date());
+  const isHarvestPassed = !isReady && harvestDay <= today;
+  const isOpen = batch.status === "Open" && !isSoldOut && !isHarvestPassed;
 
   const totals = useMemo(() => {
     const subtotal = quantityKg * batch.pricePerKg;
@@ -93,7 +105,7 @@ export function PreorderWidget({
         address: String(formData.get("address") ?? ""),
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Your pre-order could not be placed. Please try again.";
+      const message = error instanceof Error ? error.message : "Your order could not be placed. Please try again.";
       setSubmitError(message);
       if (error instanceof ApiRequestError && typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
         setRetryAfterSeconds(error.retryAfterSeconds);
@@ -108,9 +120,11 @@ export function PreorderWidget({
     <form
       onSubmit={handleSubmit}
       className="rounded-md border border-border bg-surface p-5 shadow-card sm:p-6"
-      aria-label="Pre-order this harvest"
+      aria-label={isReady ? "Order this harvest" : "Pre-order this harvest"}
     >
-      <h2 className="font-headline text-headline-md font-semibold text-on-surface">Pre-order</h2>
+      <h2 className="font-headline text-headline-md font-semibold text-on-surface">
+        {isReady ? "Normal Order" : "Preorder"}
+      </h2>
       <p className="mt-1 text-body-md text-on-surface-muted">
         Farm-gate price{" "}
         <span className="font-semibold tabular-nums text-primary">{formatBdt(batch.pricePerKg)} / kg</span>{" "}
@@ -205,7 +219,7 @@ export function PreorderWidget({
 
       {submitError ? (
         <div className="mt-4 space-y-3">
-          <FormAlert variant="error" title="Could not place pre-order" description={submitError} />
+          <FormAlert variant="error" title={isReady ? "Could not place order" : "Could not place pre-order"} description={submitError} />
           {typeof retryAfterSeconds === "number" && retryAfterSeconds > 0 && countdownActive ? (
             <div className="flex items-center gap-3">
               <RetryCountdown seconds={retryAfterSeconds} onElapsed={() => setCountdownActive(false)} />
@@ -222,20 +236,24 @@ export function PreorderWidget({
           </Button>
         ) : !isOpen ? (
           <Button type="button" variant="outline" disabled className="w-full">
-            {isExpired ? "Harvest date has passed" : "Pre-ordering is closed for this batch"}
+            {isHarvestPassed
+              ? "Ordering closed for this harvest"
+              : isReady
+                ? "Ordering is closed for this batch"
+                : "Pre-ordering is closed for this batch"}
           </Button>
         ) : isAuthenticated ? (
           <Button type="submit" variant="primary" loading={submitting} disabled={Boolean(quantityError) || countdownActive} className="w-full">
-            Pre-order Now
+            {isReady ? "Order Now" : "Pre-order Now"}
           </Button>
         ) : (
           <div className="space-y-2">
             <Button href={`/login?next=${encodeURIComponent(`/batches/${batch.id}`)}`} variant="primary" className="w-full">
               <Lock className="h-4 w-4" aria-hidden="true" />
-              Sign in to Pre-order
+              {isReady ? "Sign in to Order" : "Sign in to Pre-order"}
             </Button>
             <p className="text-center text-label-sm text-on-surface-muted">
-              Create a free account, then return to complete your pre-order.
+              Create a free account, then return to complete your order.
             </p>
           </div>
         )}

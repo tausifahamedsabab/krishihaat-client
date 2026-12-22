@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, PackageOpen } from "lucide-react";
 
 import { formatBdt } from "@/components/features/batches/batch-card";
+import { OrderTypeBadge } from "@/components/features/orders/order-type-badge";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -115,7 +116,7 @@ export default function BuyerOrdersPage() {
     <div>
       <p className="text-label-lg font-semibold uppercase tracking-wide text-accent">My Orders</p>
       <h1 className="mt-1 font-display text-display-lg-mobile font-semibold text-on-surface sm:text-headline-lg">
-        Harvest Pre-orders
+        Your Orders
       </h1>
       <p className="mt-2 text-body-lg text-on-surface-muted">
         Only your own orders are shown here. Stock is reserved for fulfilment only after payment validation.
@@ -123,7 +124,7 @@ export default function BuyerOrdersPage() {
 
       {justCreated ? (
         <p role="status" className="mt-5 rounded-xl bg-sage px-4 py-3 text-body-md text-primary-deep">
-          Pre-order created — payment is pending. Use “Pay now” on a pending order to continue to secure SSLCommerz checkout.
+          Order created — payment is pending. Use “Pay now” on a pending order to continue to secure SSLCommerz checkout.
         </p>
       ) : null}
 
@@ -175,7 +176,7 @@ export default function BuyerOrdersPage() {
           description={
             status
               ? "No orders match this status yet. Try another filter."
-              : "You have not pre-ordered a harvest yet. Browse open batches to reserve your share."
+              : "You have not ordered a harvest yet. Browse open batches to reserve your share."
           }
           action={<Button href="/batches">Browse Harvests</Button>}
         />
@@ -204,7 +205,10 @@ export default function BuyerOrdersPage() {
                       )}
                     >
                       <th scope="row" className="px-5 py-4 font-semibold text-on-surface">
-                        {order.batch.title ?? "Harvest batch"}
+                        <span className="flex flex-wrap items-center gap-2">
+                          {order.batch.title ?? "Harvest batch"}
+                          <OrderTypeBadge orderType={order.orderType} />
+                        </span>
                         <span className="block text-label-sm font-normal text-on-surface-muted">
                           {order.batch.cropName} · {order.batch.district}
                         </span>
@@ -238,8 +242,11 @@ export default function BuyerOrdersPage() {
                   </span>
                   <StatusBadge status={order.status} />
                 </span>
-                <span className="mt-1 block text-label-md tabular-nums text-on-surface-muted">
-                  {order.quantityKg} kg · {formatBdt(order.totalAmount)} · {formatDate(order.createdAt)}
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-label-md text-on-surface-muted">
+                  <OrderTypeBadge orderType={order.orderType} />
+                  <span className="tabular-nums">
+                    {order.quantityKg} kg · {formatBdt(order.totalAmount)} · {formatDate(order.createdAt)}
+                  </span>
                 </span>
               </button>
             ))}
@@ -252,7 +259,10 @@ export default function BuyerOrdersPage() {
                   <h2 className="font-headline text-headline-md font-semibold text-on-surface">
                     Order details
                   </h2>
-                  <StatusBadge status={selectedOrder.status} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <OrderTypeBadge orderType={selectedOrder.orderType} />
+                    <StatusBadge status={selectedOrder.status} />
+                  </div>
                 </div>
                 <dl className="mt-5 grid gap-4 text-body-md sm:grid-cols-2 lg:grid-cols-3">
                   <div>

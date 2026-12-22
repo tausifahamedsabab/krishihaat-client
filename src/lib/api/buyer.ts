@@ -21,6 +21,7 @@ export interface BuyerOrder {
   deliveryCharge: number;
   totalAmount: number;
   status: string;
+  orderType?: "normal" | "preorder";
   delivery: {
     fullName: string;
     phone: string;

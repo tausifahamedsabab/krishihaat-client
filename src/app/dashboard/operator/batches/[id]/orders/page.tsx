@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { formatBdt } from "@/components/features/batches/batch-card";
+import { OrderTypeBadge } from "@/components/features/orders/order-type-badge";
 import { StatCard } from "@/components/features/stat-card";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,7 +71,7 @@ export default function OperatorBatchOrdersPage() {
         {result?.batch.title ?? "Batch Orders"}
       </h1>
       <p className="mt-2 text-body-lg text-on-surface-muted">
-        Buyers who pre-ordered this batch, with payment status from validated records.
+        Buyers who ordered this batch, with payment status from validated records.
       </p>
 
       {error ? (
@@ -150,7 +151,12 @@ export default function OperatorBatchOrdersPage() {
                           </th>
                           <td className="px-5 py-4 tabular-nums">{order.quantityKg} kg</td>
                           <td className="px-5 py-4 font-semibold tabular-nums">{formatBdt(order.totalAmount)}</td>
-                          <td className="px-5 py-4"><StatusBadge status={order.status} /></td>
+                          <td className="px-5 py-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <OrderTypeBadge orderType={order.orderType} />
+                              <StatusBadge status={order.status} />
+                            </div>
+                          </td>
                           <td className="px-5 py-4">
                             {order.paymentStatus ? (
                               <StatusBadge status={order.paymentStatus} />
@@ -178,7 +184,10 @@ export default function OperatorBatchOrdersPage() {
                     <div className="space-y-2 p-5">
                       <div className="flex items-start justify-between gap-3">
                         <h2 className="font-title text-title-md font-semibold text-on-surface">{order.buyer.name}</h2>
-                        <StatusBadge status={order.status} />
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <OrderTypeBadge orderType={order.orderType} />
+                          <StatusBadge status={order.status} />
+                        </div>
                       </div>
                       <p className="text-label-md tabular-nums text-on-surface-muted">
                         {order.quantityKg} kg · {formatBdt(order.totalAmount)}
