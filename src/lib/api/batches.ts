@@ -53,6 +53,8 @@ function buildBatchQuery(params: BatchQueryParams): string {
   if (params.category) searchParams.set("category", params.category);
   if (params.district) searchParams.set("district", params.district);
   if (params.status) searchParams.set("status", params.status);
+  if (params.crop) searchParams.set("crop", params.crop);
+  if (params.cropId) searchParams.set("cropId", params.cropId);
   if (params.sort) searchParams.set("sort", params.sort);
   searchParams.set("page", String(params.page ?? 1));
   searchParams.set("limit", String(params.limit ?? BATCH_PAGE_SIZE));

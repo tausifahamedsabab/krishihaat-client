@@ -50,6 +50,8 @@ export interface BatchQueryParams {
   category?: string;
   district?: string;
   status?: string;
+  crop?: string;
+  cropId?: string;
   sort?: string;
   page?: number;
   limit?: number;

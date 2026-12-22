@@ -10,11 +10,15 @@ const exploreLinks = [
 ];
 
 const cropLinks = [
-  { label: "Himsagar & Amrapali Mango", href: "/batches?category=Fruit" },
-  { label: "Dinajpur Lychee", href: "/batches?category=Fruit" },
-  { label: "Chinigura Aromatic Rice", href: "/batches?category=Rice+%26+Grain" },
-  { label: "Sundarbans Raw Honey", href: "/batches?category=Honey+%26+Dairy" },
-  { label: "Padma River Hilsa", href: "/batches?category=Fish" },
+  { label: "Organic Potato", href: "/batches?crop=Organic%20Potato" },
+  { label: "Cauliflower", href: "/batches?crop=Cauliflower" },
+  { label: "Cabbage", href: "/batches?crop=Cabbage" },
+  { label: "Carrot", href: "/batches?crop=Carrot" },
+  { label: "Radish", href: "/batches?crop=Radish" },
+  { label: "Chinigura Aromatic Rice", href: "/batches?crop=Chinigura%20Aromatic%20Rice" },
+  { label: "Bogura Dried Chili", href: "/batches?crop=Bogura%20Dried%20Chili" },
+  { label: "Madhupur Pineapple", href: "/batches?crop=Madhupur%20Pineapple" },
+  { label: "Sagor Kola Banana", href: "/batches?crop=Sagor%20Kola%20Banana" },
 ];
 
 export function SiteFooter() {

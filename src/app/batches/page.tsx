@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { SearchX } from "lucide-react";
 
 import { BatchCard } from "@/components/features/batches/batch-card";
@@ -20,6 +21,8 @@ interface BatchesPageProps {
     q?: string;
     category?: string;
     district?: string;
+    crop?: string;
+    cropId?: string;
     sort?: string;
     page?: string;
   }>;
@@ -42,6 +45,8 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
     if (params.q) next.set("q", params.q);
     if (params.category) next.set("category", params.category);
     if (params.district) next.set("district", params.district);
+    if (params.crop) next.set("crop", params.crop);
+    if (params.cropId) next.set("cropId", params.cropId);
     if (params.sort) next.set("sort", params.sort);
     next.set("page", String(targetPage));
     return `/batches?${next.toString()}`;
@@ -54,6 +59,8 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
       q: params.q,
       category: params.category,
       district: params.district,
+      crop: params.crop,
+      cropId: params.cropId,
       sort: params.sort ?? BATCH_SORT_OPTIONS[0].value,
       page,
       limit: BATCH_PAGE_SIZE,
@@ -95,6 +102,18 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
           <BatchFilters />
         </Suspense>
       </div>
+
+      {params.crop || params.cropId ? (
+        <p className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full bg-sage px-4 py-1.5 text-label-md font-semibold text-primary-deep">
+          Crop: {params.crop ?? "Selected crop"}
+          <Link
+            href={buildHref(1).replace(/([?&])(crop|chId)=[^&]*&?/g, "$1").replace(/[?&]$/, "")}
+            className="underline decoration-accent decoration-2 underline-offset-2 hover:text-danger"
+          >
+            Clear crop filter
+          </Link>
+        </p>
+      ) : null}
 
       <div className="mt-8">
         {errorMessage ? (
