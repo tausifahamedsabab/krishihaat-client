@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Bell, Menu, Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
+
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 
 interface DashboardTopbarProps {
   searchPlaceholder?: string;
@@ -49,14 +51,7 @@ export function DashboardTopbar({
 
         <div className="ml-auto flex items-center gap-2">
           {actions}
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="relative flex h-11 w-11 items-center justify-center rounded-full text-primary hover:bg-sage/70"
-          >
-            <Bell className="h-5 w-5" aria-hidden="true" />
-            <span aria-hidden="true" className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent" />
-          </button>
+          <NotificationBell />
         </div>
       </div>
     </header>

@@ -58,16 +58,17 @@ export function AuthGuard({
   requiredRole,
   children,
 }: {
-  requiredRole: UserRole;
+  /** A specific role, or "any" for authenticated shared pages (e.g. notifications). */
+  requiredRole: UserRole | "any";
   children: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isPending, signOut } = useAuth();
 
-  const isWrongRole = Boolean(user && user.role !== requiredRole);
+  const isWrongRole = Boolean(user && requiredRole !== "any" && user.role !== requiredRole);
   const redirectTarget =
-    user && user.role !== requiredRole && requiredRole === "user"
+    user && requiredRole !== "any" && user.role !== requiredRole && requiredRole === "user"
       ? getDashboardPathForRole(user.role)
       : null;
 
@@ -120,7 +121,7 @@ export function AuthGuard({
     </DashboardShell>
   );
 
-  if (isWrongRole) {
+  if (isWrongRole && requiredRole !== "any") {
     return shell(
       <div className="mx-auto max-w-2xl py-14 text-center">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-danger-tint text-danger">
