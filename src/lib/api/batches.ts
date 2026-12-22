@@ -86,14 +86,11 @@ export async function getCrops(limit = 6): Promise<CropSummary[]> {
   return result.data;
 }
 
-const categoryFallbackImages: Record<string, string> = {
-  Fruit: "/images/design/mango-crate.webp",
-  Vegetable: "/images/design/munshiganj-potatoes.webp",
-  "Rice & Grain": "/images/design/chinigura-rice-sack.webp",
-  Fish: "/images/design/padma-hilsa-fish.webp",
-  "Honey & Dairy": "/images/design/sundarbans-honey-jars.webp",
-  Spice: "/images/design/dried-chilies-market.webp",
-};
+/**
+ * Neutral illustrative fallback (never a misleading photo of another crop):
+ * a flat woven-basket illustration stands in until a batch has its own image.
+ */
+const FALLBACK_BATCH_IMAGE = "/images/design/woven-basket-illustration.webp";
 
 /**
  * Maps an API batch to the presentational BatchCard shape.
@@ -113,8 +110,10 @@ export function toBatchCardData(batch: BatchSummary): BatchCardData {
     pricePerKg: batch.pricePerKg,
     kgLeft: batch.availableKg,
     totalKg: batch.totalKg,
-    imageSrc: batch.imageUrl ?? categoryFallbackImages[batch.category] ?? "/images/design/mango-crate.webp",
-    imageAlt: batch.imageUrl ? batch.title : `${batch.crop.name} from ${batch.district}`,
+    imageSrc: batch.imageUrl ?? FALLBACK_BATCH_IMAGE,
+    imageAlt: batch.imageUrl
+      ? batch.title
+      : `Illustration of a harvest basket for ${batch.crop.name} from ${batch.district}`,
     status: batch.status,
   };
 }

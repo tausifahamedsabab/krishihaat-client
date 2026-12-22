@@ -52,8 +52,10 @@
     @apply bg-background font-sans text-foreground antialiased selection:bg-accent selection:text-on-accent;
   }
 
+  /* Primary-green focus indicator: the amber ring only reaches 1.91:1 on
+     cream, while green clears the 3:1 non-text contrast requirement. */
   :focus-visible {
-    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
   }
 }
 
