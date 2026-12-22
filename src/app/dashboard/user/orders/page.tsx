@@ -15,6 +15,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/components/providers/auth-provider";
 import { BuyerApiError, listBuyerOrders, type BuyerOrder } from "@/lib/api/buyer";
+import { PaymentApiError, initiatePayment } from "@/lib/api/payments";
 import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS = [
@@ -46,6 +47,8 @@ export default function BuyerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     if (!token) return;
@@ -81,6 +84,27 @@ export default function BuyerOrdersPage() {
     setRetryCount((value) => value + 1);
   }
 
+  async function handlePayNow(orderId: string) {
+    const accessToken = token ?? (await refreshToken());
+    if (!accessToken) {
+      setPayError("Please sign in again to continue to payment.");
+      return;
+    }
+    setPayingOrderId(orderId);
+    setPayError(null);
+    try {
+      const result = await initiatePayment(accessToken, orderId);
+      window.location.href = result.gatewayUrl;
+    } catch (payFailure) {
+      setPayError(
+        payFailure instanceof PaymentApiError
+          ? payFailure.message
+          : "Payment could not be started. Please try again.",
+      );
+      setPayingOrderId(null);
+    }
+  }
+
   const selectedOrder = orders.find((order) => order.id === selectedId) ?? null;
   const justCreated = searchParams.get("created") === "1";
 
@@ -96,7 +120,13 @@ export default function BuyerOrdersPage() {
 
       {justCreated ? (
         <p role="status" className="mt-5 rounded-xl bg-sage px-4 py-3 text-body-md text-primary-deep">
-          Pre-order created — payment is pending. Complete payment from your payment flow when it opens.
+          Pre-order created — payment is pending. Use “Pay now” on a pending order to continue to secure SSLCommerz checkout.
+        </p>
+      ) : null}
+
+      {payError ? (
+        <p role="alert" className="mt-5 rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
+          {payError}
         </p>
       ) : null}
 
@@ -265,6 +295,20 @@ export default function BuyerOrdersPage() {
                     </dd>
                   </div>
                 </dl>
+                {selectedOrder.status === "pending_payment" ? (
+                  <div className="mt-6">
+                    <Button
+                      loading={payingOrderId === selectedOrder.id}
+                      disabled={payingOrderId !== null}
+                      onClick={() => void handlePayNow(selectedOrder.id)}
+                    >
+                      Pay now with SSLCommerz
+                    </Button>
+                    <p className="mt-2 text-label-sm text-on-surface-muted">
+                      You will be redirected to the secure SSLCommerz gateway. Stock is only confirmed after server-side validation.
+                    </p>
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}

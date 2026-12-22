@@ -150,14 +150,6 @@ export default async function HomePage() {
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4">
               <div>
                 <dt className="text-label-sm font-semibold uppercase tracking-wide text-on-surface-muted">
-                  Households
-                </dt>
-                <dd className="mt-1 font-headline text-headline-md font-semibold tabular-nums text-primary-deep">
-                  3,400+
-                </dd>
-              </div>
-              <div>
-                <dt className="text-label-sm font-semibold uppercase tracking-wide text-on-surface-muted">
                   Farmer groups
                 </dt>
                 <dd className="mt-1 font-headline text-headline-md font-semibold tabular-nums text-primary-deep">
@@ -170,6 +162,14 @@ export default async function HomePage() {
                 </dt>
                 <dd className="mt-1 font-headline text-headline-md font-semibold tabular-nums text-primary-deep">
                   Farm-gate
+                </dd>
+              </div>
+              <div>
+                <dt className="text-label-sm font-semibold uppercase tracking-wide text-on-surface-muted">
+                  Payments
+                </dt>
+                <dd className="mt-1 font-headline text-headline-md font-semibold tabular-nums text-primary-deep">
+                  Secure
                 </dd>
               </div>
             </dl>
@@ -385,7 +385,7 @@ export default async function HomePage() {
             Reserve This Season’s Purest Harvest Today
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-body-lg text-on-primary-deep/85">
-            Join 3,400+ households supporting Bangladeshi farmers with fair,
+            Join households across Bangladesh supporting farmers with fair,
             transparent pre-orders.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">

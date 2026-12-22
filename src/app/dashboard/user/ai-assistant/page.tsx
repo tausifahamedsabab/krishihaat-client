@@ -1,10 +1,14 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
 import { Bot, Send, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/components/providers/auth-provider";
+import { AiApiError, askAssistant, type AiChatMessage } from "@/lib/api/ai";
+import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = [
   "Ask about seasonal mangoes",
@@ -12,14 +16,72 @@ const SUGGESTIONS = [
   "How should I store fresh lychees?",
 ] as const;
 
-/**
- * AI assistant UI (Stitch buyer dashboard screen).
- * The Gemini-backed endpoint (`POST /api/ai/chat`, server-side only) is
- * implemented in the AI milestone; until then this screen deliberately
- * shows an unavailable state instead of simulating responses. No messages
- * are sent anywhere from this page yet.
- */
+const MAX_HISTORY_ITEMS = 10;
+
 export default function AiAssistantPage() {
+  const { token, refreshToken } = useAuth();
+  const [messages, setMessages] = useState<AiChatMessage[]>([
+    {
+      role: "assistant",
+      text: "Assalamu alaikum! I can help with seasonal harvests, delivery districts and storage tips. Ask me anything about open batches.",
+    },
+  ]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function sendMessage(text: string) {
+    const message = text.trim();
+    if (!message || sending) return;
+
+    const accessToken = token ?? (await refreshToken());
+    if (!accessToken) {
+      setError("Please sign in again to use the assistant.");
+      return;
+    }
+
+    const history = messages.slice(-MAX_HISTORY_ITEMS);
+    setMessages((current) => [...current, { role: "user", text: message }]);
+    setDraft("");
+    setSending(true);
+    setError(null);
+
+    try {
+      const reply = await askAssistant(accessToken, message, history);
+      setMessages((current) => [...current, { role: "assistant", text: reply }]);
+    } catch (sendError) {
+      if (sendError instanceof AiApiError && sendError.status === 401) {
+        const freshToken = await refreshToken();
+        if (freshToken) {
+          try {
+            const reply = await askAssistant(freshToken, message, history);
+            setMessages((current) => [...current, { role: "assistant", text: reply }]);
+            return;
+          } catch (retryError) {
+            setError(
+              retryError instanceof AiApiError
+                ? retryError.message
+                : "The assistant could not answer right now.",
+            );
+            return;
+          }
+        }
+      }
+      setError(
+        sendError instanceof AiApiError
+          ? sendError.message
+          : "The assistant could not answer right now.",
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendMessage(draft);
+  }
+
   return (
     <div>
       <p className="text-label-lg font-semibold uppercase tracking-wide text-accent">
@@ -29,55 +91,79 @@ export default function AiAssistantPage() {
         KrishiHaat Assistant
       </h1>
       <p className="mt-2 max-w-2xl text-body-lg text-on-surface-muted">
-        Ask about seasonal mangoes, delivery districts, or storage.
+        Ask about seasonal mangoes, delivery districts, or storage. Answers use
+        live harvest data — and will say so when something isn’t available.
       </p>
 
       <Card className="mt-8">
         <CardContent className="py-6">
-          <div className="flex gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-              <Bot className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="max-w-xl rounded-md rounded-tl-sm bg-sage/70 px-4 py-3 text-body-md text-on-surface">
-              <p className="flex items-center gap-1.5 font-semibold text-primary-deep">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                The AI assistant isn’t available yet
+          <div className="space-y-4" aria-live="polite">
+            {messages.map((message, index) => (
+              <div
+                key={`${message.role}-${index}`}
+                className={cn("flex gap-3", message.role === "user" && "flex-row-reverse")}
+              >
+                {message.role === "assistant" ? (
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+                    <Bot className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                ) : null}
+                <div
+                  className={cn(
+                    "max-w-xl rounded-md px-4 py-3 text-body-md",
+                    message.role === "assistant"
+                      ? "rounded-tl-sm bg-sage/70 text-on-surface"
+                      : "rounded-tr-sm bg-primary text-white",
+                  )}
+                >
+                  <p className="whitespace-pre-line">{message.text}</p>
+                </div>
+              </div>
+            ))}
+            {sending ? (
+              <p className="flex items-center gap-2 text-label-md text-on-surface-muted" role="status">
+                <Sparkles className="h-4 w-4 animate-pulse" aria-hidden="true" />
+                Assistant is thinking…
               </p>
-              <p className="mt-1 text-on-surface-muted">
-                This assistant will be connected to KrishiHaat’s server-side AI
-                in a later milestone. Nothing you type here is sent or stored
-                yet — please browse harvests or check your orders meanwhile.
-              </p>
-            </div>
+            ) : null}
           </div>
+
+          {error ? (
+            <p role="alert" className="mt-5 rounded-xl bg-danger-tint px-4 py-3 text-body-md text-on-danger-tint">
+              {error}
+            </p>
+          ) : null}
 
           <div className="mt-6 flex flex-wrap gap-2" aria-label="Example questions">
             {SUGGESTIONS.map((suggestion) => (
-              <Button key={suggestion} type="button" variant="outline" size="sm" disabled>
+              <Button
+                key={suggestion}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={sending}
+                onClick={() => void sendMessage(suggestion)}
+              >
                 {suggestion}
               </Button>
             ))}
           </div>
 
-          <form
-            className="mt-6 flex gap-2"
-            onSubmit={(event) => event.preventDefault()}
-            aria-label="Ask the AI assistant (currently unavailable)"
-          >
+          <form onSubmit={handleSubmit} className="mt-6 flex gap-2" aria-label="Ask the AI assistant">
             <Input
               type="text"
-              disabled
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              maxLength={1000}
               placeholder="Ask about seasonal mangoes, delivery districts, or storage…"
               aria-label="Ask the AI assistant"
+              disabled={sending}
             />
-            <Button type="submit" disabled aria-label="Send message">
+            <Button type="submit" loading={sending} disabled={!draft.trim()}>
               <Send className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Send</span>
             </Button>
           </form>
-          <p className="mt-2 text-label-sm text-on-surface-muted">
-            Send is disabled until the server-side AI endpoint is implemented.
-          </p>
         </CardContent>
       </Card>
     </div>
