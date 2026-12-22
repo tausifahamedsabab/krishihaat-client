@@ -35,8 +35,38 @@ export class ApiRequestError extends Error {
   }
 }
 
+function isLocalHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+  return normalized === "localhost" || normalized === "127.0.0.1" || normalized === "::1" || normalized === "[::1]";
+}
+
 export function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (!configured) {
+    if (isProduction) {
+      throw new Error("NEXT_PUBLIC_API_URL is required in production builds.");
+    }
+    return "http://localhost:5000";
+  }
+
+  let url: URL;
+  try {
+    url = new URL(configured);
+  } catch {
+    throw new Error("NEXT_PUBLIC_API_URL must be a valid http(s) URL.");
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("NEXT_PUBLIC_API_URL must be a valid http(s) URL.");
+  }
+
+  if (isProduction && isLocalHostname(url.hostname)) {
+    throw new Error("NEXT_PUBLIC_API_URL must not point to localhost in production.");
+  }
+
+  return configured.replace(/\/+$/, "");
 }
 
 export function isApiRequestError(error: unknown): error is ApiRequestError {
