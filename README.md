@@ -63,8 +63,9 @@ Import this repository with root directory `client/`. Set
 origin must allow this deployment's origin in CORS/`CLIENT_URL` and
 Better Auth trusted origins. For cookie-based sessions to work smoothly,
 prefer same-site subdomains (e.g. `app.` + `api.`); cross-site setups need
-`SameSite=None; Secure` review on the server. Nothing is deployed from
-this repo automatically.
+`AUTH_COOKIE_SAME_SITE=none` (https) on the server. See `DEPLOYMENT.md` and
+the server repository's `DEPLOYMENT.md`. Nothing is deployed from this
+repo automatically.
 
 ## Known limitations
 

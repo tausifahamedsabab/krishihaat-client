@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "@/lib/api/http";
+
 export const NOTIFICATION_CATEGORIES = [
   "order",
   "payment",
@@ -44,10 +46,6 @@ export class NotificationApiError extends Error {
     this.name = "NotificationApiError";
     this.status = status;
   }
-}
-
-function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 }
 
 /**
