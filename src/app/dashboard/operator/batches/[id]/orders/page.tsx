@@ -12,7 +12,11 @@ import {
 } from "lucide-react";
 
 import { formatBdt } from "@/components/features/batches/batch-card";
-import { OrderTypeBadge } from "@/components/features/orders/order-type-badge";
+import {
+  OrderTypeBadge,
+  PreorderStateBadge,
+  formatAllocationDeadline,
+} from "@/components/features/orders/order-type-badge";
 import { StatCard } from "@/components/features/stat-card";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -247,8 +251,14 @@ export default function OperatorBatchOrdersPage() {
                           <td className="px-5 py-4">
                             <div className="flex flex-wrap items-center gap-2">
                               <OrderTypeBadge orderType={order.orderType} />
+                              <PreorderStateBadge preorderState={order.preorderState} />
                               <StatusBadge status={order.status} />
                             </div>
+                            {order.preorderState === "allocated" && order.allocationExpiresAt ? (
+                              <span className="mt-1 block text-label-sm text-danger">
+                                Pay by {formatAllocationDeadline(order.allocationExpiresAt)}
+                              </span>
+                            ) : null}
                           </td>
                           <td className="px-5 py-4">
                             {order.paymentStatus ? (
@@ -279,9 +289,15 @@ export default function OperatorBatchOrdersPage() {
                         <h2 className="font-title text-title-md font-semibold text-on-surface">{order.buyer.name}</h2>
                         <div className="flex flex-wrap justify-end gap-2">
                           <OrderTypeBadge orderType={order.orderType} />
+                          <PreorderStateBadge preorderState={order.preorderState} />
                           <StatusBadge status={order.status} />
                         </div>
                       </div>
+                      {order.preorderState === "allocated" && order.allocationExpiresAt ? (
+                        <p className="text-label-sm text-danger">
+                          Pay by {formatAllocationDeadline(order.allocationExpiresAt)}
+                        </p>
+                      ) : null}
                       <p className="text-label-md tabular-nums text-on-surface-muted">
                         {order.quantityKg} kg · {formatBdt(order.totalAmount)}
                         {order.paymentStatus ? ` · Payment: ${order.paymentStatus}` : " · No payment yet"}

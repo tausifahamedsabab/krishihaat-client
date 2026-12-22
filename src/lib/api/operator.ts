@@ -30,6 +30,10 @@ export interface OperatorBatchOrder {
   totalAmount: number;
   status: string;
   orderType?: "normal" | "preorder";
+  /** Preorder queue snapshot; null/absent on normal and legacy orders. */
+  preorderState?: "queued" | "allocated" | "fulfilled" | "expired" | null;
+  allocatedAt?: string | null;
+  allocationExpiresAt?: string | null;
   paymentStatus: string | null;
   paymentTranId: string | null;
   delivery: { fullName: string; phone: string; district: string; address: string };
