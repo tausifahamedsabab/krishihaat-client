@@ -7,9 +7,8 @@ import { Menu, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
-import { SellYourHarvestButton } from "@/components/layout/sell-your-harvest-button";
+import { ProfileMenu } from "@/components/layout/profile-menu";
 import { useAuth } from "@/components/providers/auth-provider";
-import { getDashboardPathForRole } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -21,7 +20,7 @@ const navItems = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { user, isPending, signOut } = useAuth();
+  const { user, isPending } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -48,44 +47,36 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="flex items-center gap-2">
           {isPending ? (
             <span aria-hidden="true" className="h-9 w-24 animate-pulse rounded-full bg-sage/70" />
           ) : user ? (
-            <>
-              <Button href={getDashboardPathForRole(user.role)} variant="primary" size="default">
-                My Dashboard
-              </Button>
-              <Button variant="ghost" size="default" onClick={() => void signOut()}>
-                Sign out
-              </Button>
-            </>
+            <ProfileMenu />
           ) : (
-            <>
-              <SellYourHarvestButton variant="outline" size="default" className="hidden xl:inline-flex" />
+            <div className="hidden items-center gap-2 md:flex">
               <Button href="/login" variant="ghost" size="default">
                 Sign in
               </Button>
-              <Button href="/batches" variant="primary" size="default">
-                Browse Harvests
+              <Button href="/register" variant="primary" size="default">
+                Register
               </Button>
-            </>
+            </div>
           )}
-        </div>
 
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-primary hover:bg-sage/70 lg:hidden"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          {menuOpen ? (
-            <X className="h-6 w-6" aria-hidden="true" />
-          ) : (
-            <Menu className="h-6 w-6" aria-hidden="true" />
-          )}
-        </button>
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-primary hover:bg-sage/70 lg:hidden"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? (
+              <X className="h-6 w-6" aria-hidden="true" />
+            ) : (
+              <Menu className="h-6 w-6" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {menuOpen ? (
@@ -108,28 +99,16 @@ export function SiteHeader() {
                 </Link>
               );
             })}
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              {user ? (
-                <>
-                  <Button href={getDashboardPathForRole(user.role)} variant="primary" className="flex-1">
-                    My Dashboard
-                  </Button>
-                  <Button variant="outline" className="flex-1" onClick={() => void signOut()}>
-                    Sign out
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button href="/batches" variant="primary" className="flex-1">
-                    Browse Harvests
-                  </Button>
-                  <Button href="/login" variant="outline" className="flex-1">
-                    Sign in
-                  </Button>
-                  <SellYourHarvestButton variant="outline" className="flex-1" />
-                </>
-              )}
-            </div>
+            {!user ? (
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <Button href="/register" variant="primary" className="flex-1">
+                  Register
+                </Button>
+                <Button href="/login" variant="outline" className="flex-1">
+                  Sign in
+                </Button>
+              </div>
+            ) : null}
           </div>
         </nav>
       ) : null}
