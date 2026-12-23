@@ -48,7 +48,7 @@ export interface BatchSummary {
 export type BatchDetail = BatchSummary;
 
 export interface BatchQueryParams {
-  q?: string;
+  search?: string;
   category?: string;
   district?: string;
   status?: string;
@@ -72,7 +72,7 @@ export const BATCH_CATEGORIES = [
 ] as const;
 
 export const BATCH_SORT_OPTIONS = [
-  { value: "harvestDate:asc", label: "Harvest Date: Soonest" },
-  { value: "pricePerKg:asc", label: "Price: Low to High" },
-  { value: "pricePerKg:desc", label: "Price: High to Low" },
+  { value: "harvest-asc", label: "Harvest Date: Soonest" },
+  { value: "price-asc", label: "Price: Low to High" },
+  { value: "price-desc", label: "Price: High to Low" },
 ] as const;

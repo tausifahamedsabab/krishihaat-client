@@ -95,7 +95,7 @@ export async function listAdminUsers(
 
   const payload = await adminFetch<PaginatedResult<AdminUser>>(
     token,
-    `/api/users/admin/list?${searchParams.toString()}`,
+    `/api/admin/users?${searchParams.toString()}`,
   );
   return payload as PaginatedResult<AdminUser>;
 }
@@ -108,7 +108,7 @@ export async function verifyOperator(
 ): Promise<AdminUser> {
   const payload = await adminFetch<{ data: AdminUser }>(
     token,
-    `/api/users/admin/${encodeURIComponent(userId)}/verify-operator`,
+    `/api/admin/users/${encodeURIComponent(userId)}/verify`,
     { method: "PATCH", body: JSON.stringify({ verified, reason }) },
   );
   return payload.data;
@@ -179,7 +179,7 @@ export async function listAdminBatches(
 
   const payload = await adminFetch<PaginatedResult<AdminBatch>>(
     token,
-    `/api/batches/admin/list?${searchParams.toString()}`,
+    `/api/admin/batches?${searchParams.toString()}`,
   );
   return payload as PaginatedResult<AdminBatch>;
 }
@@ -209,7 +209,7 @@ export async function listAdminPayments(
 
   const payload = await adminFetch<PaginatedResult<AdminPayment>>(
     token,
-    `/api/payments/admin/list?${searchParams.toString()}`,
+    `/api/admin/payments?${searchParams.toString()}`,
   );
   return payload as PaginatedResult<AdminPayment>;
 }

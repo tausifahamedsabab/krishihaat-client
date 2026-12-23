@@ -78,7 +78,7 @@ async function operatorFetch<T>(token: string, path: string, init?: RequestInit)
 }
 
 export async function getOperatorStats(token: string): Promise<OperatorStats> {
-  const payload = await operatorFetch<{ data: OperatorStats }>(token, "/api/batches/stats");
+  const payload = await operatorFetch<{ data: OperatorStats }>(token, "/api/operator/stats");
   return payload.data;
 }
 

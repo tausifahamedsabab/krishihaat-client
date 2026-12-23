@@ -33,7 +33,7 @@ function toClientError(error: unknown): never {
 
 function buildBatchQuery(params: BatchQueryParams): string {
   const searchParams = new URLSearchParams();
-  if (params.q) searchParams.set("q", params.q);
+  if (params.search) searchParams.set("search", params.search);
   if (params.category) searchParams.set("category", params.category);
   if (params.district) searchParams.set("district", params.district);
   if (params.status) searchParams.set("status", params.status);
@@ -49,8 +49,19 @@ function buildBatchQuery(params: BatchQueryParams): string {
 export async function getBatches(
   params: BatchQueryParams,
 ): Promise<PaginatedResponse<BatchSummary>> {
+  const limit = params.limit ?? BATCH_PAGE_SIZE;
   try {
-    return await requestJson<PaginatedResponse<BatchSummary>>(`/api/batches?${buildBatchQuery(params)}`);
+    // PDF API contract: { batches, total, page, totalPages }.
+    const payload = await requestJson<{
+      batches: BatchSummary[];
+      total: number;
+      page: number;
+      totalPages: number;
+    }>(`/api/batches?${buildBatchQuery(params)}`);
+    return {
+      data: payload.batches,
+      pagination: { page: payload.page, limit, total: payload.total, totalPages: payload.totalPages },
+    };
   } catch (error) {
     toClientError(error);
   }

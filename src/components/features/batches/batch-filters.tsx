@@ -19,7 +19,7 @@ export function BatchFilters() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [query, setQuery] = useState(searchParams.get("search") ?? "");
   const isFirstRender = useRef(true);
 
   const category = searchParams.get("category") ?? "";
@@ -45,7 +45,7 @@ export function BatchFilters() {
       return;
     }
     const handle = setTimeout(() => {
-      updateParams({ q: query.trim() });
+      updateParams({ search: query.trim() });
     }, 350);
     return () => clearTimeout(handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps

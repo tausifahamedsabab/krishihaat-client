@@ -142,7 +142,7 @@ export async function listBuyerOrders(
 
   const payload = await buyerFetch<ListResponse<BuyerOrder>>(
     token,
-    `/api/orders?${searchParams.toString()}`,
+    `/api/orders/my?${searchParams.toString()}`,
   );
   return payload as PaginatedResult<BuyerOrder>;
 }
@@ -182,7 +182,7 @@ export async function listBuyerPayments(
 
   const payload = await buyerFetch<ListResponse<BuyerPayment>>(
     token,
-    `/api/payments?${searchParams.toString()}`,
+    `/api/payments/my?${searchParams.toString()}`,
   );
   return payload as PaginatedResult<BuyerPayment>;
 }

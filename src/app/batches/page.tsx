@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 interface BatchesPageProps {
   searchParams: Promise<{
-    q?: string;
+    search?: string;
     category?: string;
     district?: string;
     crop?: string;
@@ -42,7 +42,7 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
 
   function buildHref(targetPage: number): string {
     const next = new URLSearchParams();
-    if (params.q) next.set("q", params.q);
+    if (params.search) next.set("search", params.search);
     if (params.category) next.set("category", params.category);
     if (params.district) next.set("district", params.district);
     if (params.crop) next.set("crop", params.crop);
@@ -56,7 +56,7 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
   let errorMessage: string | null = null;
   try {
     result = await getBatches({
-      q: params.q,
+      search: params.search,
       category: params.category,
       district: params.district,
       crop: params.crop,

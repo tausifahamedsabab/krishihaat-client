@@ -9,11 +9,12 @@ data is substituted.
 
 | Endpoint | Used by | Response shape |
 |---|---|---|
-| `GET /api/batches?q&category&district&status&sort&page&limit` | `/` featured, `/batches` | `{ data: BatchSummary[], pagination: { page, limit, total, totalPages } }` |
+| `GET /api/batches?search&category&district&sort&page&limit` | `/` featured, `/batches` | `{ batches: BatchSummary[], total, page, totalPages }` |
 | `GET /api/batches/:id` | `/batches/[id]` | `BatchSummary` (404 → not-found page) |
 | `GET /api/crops?page&limit` | `/` crops-in-season | `{ data: CropSummary[], pagination: … }` |
 
-Sort values: `harvestDate:asc`, `pricePerKg:asc`, `pricePerKg:desc`.
+Sort values: `harvest-asc`, `price-asc`, `price-desc` (legacy
+`harvestDate:asc`, `pricePerKg:asc|desc`, `createdAt:desc` are still accepted).
 Pagination: server-side, 9 items per page on the listing.
 
 ## BatchSummary fields
