@@ -59,6 +59,26 @@
   }
 }
 
+/* Touch devices only (desktop is never affected: a mouse/trackpad is a fine
+   pointer). Suppresses accidental text selection across the application
+   content, while form controls, editable regions and explicit copy targets
+   keep normal selection. The sage ::selection styling above is untouched. */
+@media (pointer: coarse) {
+  .app-content {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .app-content input,
+  .app-content textarea,
+  .app-content select,
+  .app-content [contenteditable]:not([contenteditable="false"]),
+  .app-content .select-text {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
 @layer utilities {
   .bg-paper-grain {
     background-image: radial-gradient(rgba(31, 77, 58, 0.035) 1px, transparent 0);

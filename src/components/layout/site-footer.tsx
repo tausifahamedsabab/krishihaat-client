@@ -23,7 +23,7 @@ const cropLinks = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-primary-deep text-on-primary-deep">
+    <footer className="select-none bg-primary-deep text-on-primary-deep">
       <div className="container grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">

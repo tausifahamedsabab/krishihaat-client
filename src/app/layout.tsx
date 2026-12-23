@@ -39,7 +39,7 @@ export default function RootLayout({
         <AuthProvider>
           <AppProviders>
             <SiteHeader />
-            <main className="flex-1">{children}</main>
+            <main className="app-content flex-1">{children}</main>
             <SiteFooter />
           </AppProviders>
         </AuthProvider>
