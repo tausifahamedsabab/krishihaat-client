@@ -1,11 +1,14 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, CircleAlert, Clock3, XCircle } from "lucide-react";
 
+import { formatBdt } from "@/components/features/batches/batch-card";
+import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getBuyerOrderById, type BuyerOrder } from "@/lib/api/buyer";
 import { cn } from "@/lib/utils";
 
 export type PaymentResultKind = "success" | "failed" | "cancelled" | "refund_pending" | "invalid";
@@ -22,13 +25,13 @@ const RESULT_COPY: Record<
   },
   failed: {
     title: "We couldn't complete your payment",
-    message: "No charge was confirmed for this order. You can try paying again from My Orders.",
+    message: "Nothing was charged for this order. You can return to the batch and try again.",
     icon: CircleAlert,
     toneClass: "bg-danger-tint text-danger",
   },
   cancelled: {
     title: "You cancelled the checkout",
-    message: "Your order is still saved as pending payment. Return whenever you are ready to complete it.",
+    message: "Nothing was charged. Your order is still saved as pending payment if you want to try again.",
     icon: XCircle,
     toneClass: "bg-neutral-tint text-on-neutral-tint",
   },
@@ -56,10 +59,35 @@ function resolveKind(status: string | null, baseKind: PaymentResultKind): Paymen
 
 function PaymentResultContent({ baseKind }: { baseKind: PaymentResultKind }) {
   const searchParams = useSearchParams();
+  const { getAccessToken } = useAuth();
   const kind = resolveKind(searchParams.get("status"), baseKind);
   const copy = RESULT_COPY[kind];
   const Icon = copy.icon;
+
+  const orderId = searchParams.get("orderId");
+  const batchId = searchParams.get("batchId");
   const tranId = searchParams.get("tranId");
+  const [order, setOrder] = useState<BuyerOrder | null>(null);
+
+  useEffect(() => {
+    if (!orderId || kind === "invalid") return;
+    let cancelled = false;
+    void (async () => {
+      const token = await getAccessToken();
+      if (!token) return;
+      try {
+        const data = await getBuyerOrderById(token, orderId);
+        if (!cancelled) setOrder(data);
+      } catch {
+        // Order details are best effort; the transaction id is still shown.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId, kind, getAccessToken]);
+
+  const isSuccessLike = kind === "success" || kind === "refund_pending";
 
   return (
     <section className="container py-14">
@@ -70,16 +98,49 @@ function PaymentResultContent({ baseKind }: { baseKind: PaymentResultKind }) {
           </span>
           <h1 className="mt-5 font-display text-headline-lg font-semibold text-on-surface">{copy.title}</h1>
           <p className="mx-auto mt-3 max-w-md text-body-lg text-on-surface-muted">{copy.message}</p>
-          {tranId ? (
+
+          {order ? (
+            <dl className="mx-auto mt-6 grid max-w-md gap-3 rounded-md border border-border bg-cream/60 p-4 text-left text-body-md sm:grid-cols-2">
+              <div>
+                <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Batch</dt>
+                <dd className="mt-0.5 font-semibold text-on-surface">{order.batchTitle}</dd>
+              </div>
+              <div>
+                <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Quantity</dt>
+                <dd className="mt-0.5 tabular-nums text-on-surface">{order.quantityKg} kg</dd>
+              </div>
+              <div>
+                <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Amount</dt>
+                <dd className="mt-0.5 font-semibold tabular-nums text-on-surface">{formatBdt(order.totalAmount)}</dd>
+              </div>
+              <div>
+                <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Transaction ID</dt>
+                <dd className="mt-0.5 break-all font-mono text-label-md text-on-surface">{order.tranId ?? tranId ?? "—"}</dd>
+              </div>
+            </dl>
+          ) : tranId ? (
             <p className="mt-4 text-label-md text-on-surface-muted">
               Transaction ID: <span className="break-all font-mono font-semibold text-on-surface">{tranId}</span>
             </p>
           ) : null}
+
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button href="/dashboard/user/orders">View My Orders</Button>
-            <Button href="/batches" variant="outline">
-              Browse Harvests
-            </Button>
+            {isSuccessLike ? (
+              <Button href="/dashboard/user/orders">My Orders</Button>
+            ) : batchId ? (
+              <Button href={`/batches/${encodeURIComponent(batchId)}`}>Back to batch</Button>
+            ) : (
+              <Button href="/batches">Browse Harvests</Button>
+            )}
+            {isSuccessLike ? (
+              <Button href="/batches" variant="outline">
+                Browse Harvests
+              </Button>
+            ) : batchId ? (
+              <Button href="/batches" variant="outline">
+                Browse Harvests
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>

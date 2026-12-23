@@ -72,6 +72,7 @@ export interface BuyerStats {
   cancelledOrders: number;
   refundPendingOrders: number;
   totalPaidAmount: number;
+  totalKgPurchased: number;
   recentOrders: BuyerOrder[];
 }
 
@@ -150,6 +151,11 @@ export async function createBuyerOrder(token: string, input: CreateOrderInput): 
     method: "POST",
     body: JSON.stringify(input),
   });
+  return payload.data;
+}
+
+export async function getBuyerOrderById(token: string, id: string): Promise<BuyerOrder> {
+  const payload = await buyerFetch<{ data: BuyerOrder }>(token, `/api/orders/${encodeURIComponent(id)}`);
   return payload.data;
 }
 
