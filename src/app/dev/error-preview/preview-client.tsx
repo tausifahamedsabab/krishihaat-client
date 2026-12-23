@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import { RefreshCw, WifiOff } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ErrorScreen } from "@/components/ui/error-screen";
 import { ErrorState } from "@/components/ui/error-state";
 import { FormAlert } from "@/components/ui/form-alert";
 import { RetryCountdown } from "@/components/ui/retry-countdown";
-import { useToast } from "@/components/ui/toast";
 
 export function ErrorPreviewClient() {
-  const { toast } = useToast();
   const [retrySeconds, setRetrySeconds] = useState<number | undefined>(48);
   const [retryEnabled, setRetryEnabled] = useState(false);
 
@@ -67,8 +66,8 @@ export function ErrorPreviewClient() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="destructive" onClick={() => toast({ variant: "error", title: "Couldn't save your order", description: "Please check your delivery district and try again." })}>Show error toast</Button>
-        <Button type="button" onClick={() => toast({ variant: "warning", title: "Only 12 kg remaining", description: "Your basket quantity was adjusted to match available stock." })}>Show warning toast</Button>
+        <Button type="button" variant="destructive" onClick={() => toast.error("Couldn't save your order", { description: "Please check your delivery district and try again." })}>Show error toast</Button>
+        <Button type="button" onClick={() => toast.warning("Only 12 kg remaining", { description: "Your basket quantity was adjusted to match available stock." })}>Show warning toast</Button>
         <Button type="button" variant="outline" onClick={() => { setRetrySeconds(undefined); setRetryEnabled(false); }}>Clear 429 retry info</Button>
         <Button type="button" variant="outline" onClick={() => { setRetrySeconds(48); setRetryEnabled(false); }}>Reset 429 countdown</Button>
       </div>

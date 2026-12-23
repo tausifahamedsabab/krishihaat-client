@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, PackageOpen } from "lucide-react";
+import { toast } from "sonner";
 
 import { formatBdt } from "@/components/features/batches/batch-card";
 import {
@@ -117,11 +118,12 @@ export default function BuyerOrdersPage() {
       const result = await initiatePayment(accessToken, orderId);
       window.location.href = result.gatewayUrl;
     } catch (payFailure) {
-      setPayError(
+      const message =
         payFailure instanceof PaymentApiError
           ? payFailure.message
-          : "Payment could not be started. Please try again.",
-      );
+          : "Payment could not be started. Please try again.";
+      setPayError(message);
+      toast.error("Payment could not be started", { description: message });
       setPayingOrderId(null);
     }
   }

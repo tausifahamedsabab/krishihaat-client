@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -134,15 +135,18 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
     try {
       if (mode === "create") {
         await createBatch(token, payload);
+        toast.success("Harvest batch created");
       } else if (batchId) {
         await updateBatch(token, batchId, payload);
+        toast.success("Harvest batch updated");
       }
       router.push("/dashboard/operator/batches");
       router.refresh();
     } catch (error) {
-      setSubmitError(
-        error instanceof OperatorApiError ? error.message : "The batch could not be saved.",
-      );
+      const message =
+        error instanceof OperatorApiError ? error.message : "The batch could not be saved.";
+      setSubmitError(message);
+      toast.error("The batch could not be saved", { description: message });
       setSubmitting(false);
     }
   }

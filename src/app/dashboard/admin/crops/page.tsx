@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,13 +80,15 @@ export default function AdminCropsPage() {
       } else {
         await createCrop(token, input);
       }
+      toast.success(editing ? "Crop updated" : "Crop created");
       setEditing(null);
       event.currentTarget.reset();
       await loadCrops();
     } catch (submitError) {
-      setActionError(
-        submitError instanceof AdminApiError ? submitError.message : "Crop could not be saved.",
-      );
+      const message =
+        submitError instanceof AdminApiError ? submitError.message : "Crop could not be saved.";
+      setActionError(message);
+      toast.error("Crop could not be saved", { description: message });
     } finally {
       setSaving(false);
     }
@@ -96,11 +99,13 @@ export default function AdminCropsPage() {
     setActionError(null);
     try {
       await setCropActive(token, crop.id, !crop.isActive);
+      toast.success(crop.isActive ? "Crop deactivated" : "Crop activated");
       await loadCrops();
     } catch (toggleError) {
-      setActionError(
-        toggleError instanceof AdminApiError ? toggleError.message : "Crop status could not be updated.",
-      );
+      const message =
+        toggleError instanceof AdminApiError ? toggleError.message : "Crop status could not be updated.";
+      setActionError(message);
+      toast.error("Crop status could not be updated", { description: message });
     }
   }
 
@@ -110,11 +115,13 @@ export default function AdminCropsPage() {
     setActionError(null);
     try {
       await deleteCrop(token, crop.id);
+      toast.success("Crop deleted");
       await loadCrops();
     } catch (deleteError) {
-      setActionError(
-        deleteError instanceof AdminApiError ? deleteError.message : "Crop could not be deleted.",
-      );
+      const message =
+        deleteError instanceof AdminApiError ? deleteError.message : "Crop could not be deleted.";
+      setActionError(message);
+      toast.error("Crop could not be deleted", { description: message });
     }
   }
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Truck, XCircle } from "lucide-react";
+import { toast } from "sonner";
 
 import { formatBdt } from "@/components/features/batches/batch-card";
 import { StatusBadge } from "@/components/ui/badge";
@@ -20,7 +21,8 @@ import {
   updateAdminBatchStatus,
   type AdminBatch,
 } from "@/lib/api/admin";
-import { BATCH_CATEGORIES, BATCH_DISTRICTS } from "@/lib/api/types";
+import { BATCH_CATEGORIES } from "@/lib/api/types";
+import { DISTRICT_OPTIONS } from "@/lib/districts";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -99,12 +101,16 @@ export default function AdminBatchesPage() {
     setActionError(null);
     try {
       const updated = await updateAdminBatchStatus(token, batch.id, targetStatus);
+      toast.success(`Batch marked ${targetStatus}`);
       setSelected(updated);
       await loadBatches();
     } catch (actionFailure) {
-      setActionError(
-        actionFailure instanceof AdminApiError ? actionFailure.message : "Batch status could not be updated.",
-      );
+      const message =
+        actionFailure instanceof AdminApiError
+          ? actionFailure.message
+          : "Batch status could not be updated.";
+      setActionError(message);
+      toast.error("Batch status could not be updated", { description: message });
     }
   }
 
@@ -170,7 +176,7 @@ export default function AdminBatchesPage() {
         </Field>
         <Field label="District" htmlFor="admin-batch-district">
           <Select id="admin-batch-district" value={district} onChange={(event) => { setDistrict(event.target.value); setPage(1); }}>
-            <option value="">All Districts</option>            {BATCH_DISTRICTS.map((option) => (
+            <option value="">All Districts</option>            {DISTRICT_OPTIONS.map((option) => (
               <option key={option} value={option}>{option}</option>
             ))}
           </Select>

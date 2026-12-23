@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { BadgeCheck, ShieldAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -79,10 +80,12 @@ export function ProfileForm() {
       });
       setProfile(updated);
       setSaved(true);
+      toast.success("Profile updated");
     } catch (error) {
-      setSaveError(
-        error instanceof BuyerApiError ? error.message : "Profile could not be updated.",
-      );
+      const message =
+        error instanceof BuyerApiError ? error.message : "Profile could not be updated.";
+      setSaveError(message);
+      toast.error("Profile could not be updated", { description: message });
     } finally {
       setSaving(false);
     }

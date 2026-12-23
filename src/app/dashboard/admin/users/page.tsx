@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, ShieldCheck, ShieldX } from "lucide-react";
+import { toast } from "sonner";
 
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -95,12 +96,14 @@ export default function AdminUsersPage() {
     setActionError(null);
     try {
       const updated = await verifyOperator(token, user.id, verified, reason);
+      toast.success(verified ? "Operator verified" : "Operator verification removed");
       setSelected(updated);
       await loadUsers();
     } catch (verifyError) {
-      setActionError(
-        verifyError instanceof AdminApiError ? verifyError.message : "Operator verification failed.",
-      );
+      const message =
+        verifyError instanceof AdminApiError ? verifyError.message : "Operator verification failed.";
+      setActionError(message);
+      toast.error("Operator verification failed", { description: message });
     }
   }
 

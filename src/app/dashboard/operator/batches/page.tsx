@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   ChevronLeft,
   ChevronRight,
@@ -110,17 +111,20 @@ export default function OperatorBatchesPage() {
     try {
       if (pendingAction.type === "delete") {
         await deleteBatch(token, pendingAction.batch.id);
+        toast.success("Batch deleted");
       } else {
         await updateBatchStatus(token, pendingAction.batch.id, pendingAction.targetStatus);
+        toast.success(`Batch marked ${pendingAction.targetStatus}`);
       }
       setPendingAction(null);
       await loadBatches();
     } catch (actionFailure) {
-      setActionError(
+      const message =
         actionFailure instanceof OperatorApiError
           ? actionFailure.message
-          : "The action could not be completed.",
-      );
+          : "The action could not be completed.";
+      setActionError(message);
+      toast.error("The action could not be completed", { description: message });
       setPendingAction(null);
     } finally {
       setActing(false);

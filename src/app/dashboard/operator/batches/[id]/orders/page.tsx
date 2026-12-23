@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
+import { toast } from "sonner";
 import {
   Banknote,
   ChevronLeft,
@@ -91,18 +92,20 @@ export default function OperatorBatchOrdersPage() {
     try {
       const response = await addBatchStock(token, batchId, quantityKg);
       setStockKg("");
-      setStockSuccess(
+      const message =
         `Stock updated: ${response.batch.availableKg} kg available. ` +
-          `${response.allocation.allocated.length} preorder(s) allocated, ` +
-          `${response.allocation.released} expired allocation(s) released.`,
-      );
+        `${response.allocation.allocated.length} preorder(s) allocated, ` +
+        `${response.allocation.released} expired allocation(s) released.`;
+      setStockSuccess(message);
+      toast.success("Stock added", { description: message });
       await loadOrders();
     } catch (stockFailure) {
-      setStockError(
+      const message =
         stockFailure instanceof OperatorApiError
           ? stockFailure.message
-          : "Stock could not be added.",
-      );
+          : "Stock could not be added.";
+      setStockError(message);
+      toast.error("Stock could not be added", { description: message });
     } finally {
       setAddingStock(false);
     }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { Lock, Minus, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -12,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBdt } from "@/components/features/batches/batch-card";
 import { ApiRequestError } from "@/lib/api/http";
+import { DISTRICT_OPTIONS } from "@/lib/districts";
 
 export interface PreorderWidgetBatch {
   id: string;
@@ -38,17 +40,6 @@ interface PreorderWidgetProps {
     address: string;
   }) => Promise<void>;
 }
-
-const deliveryDistricts = [
-  "Dhaka",
-  "Chattogram",
-  "Sylhet",
-  "Rajshahi",
-  "Khulna",
-  "Barishal",
-  "Rangpur",
-  "Mymensingh",
-] as const;
 
 /** UTC calendar day, mirroring the server's harvest-date rule. */
 function startOfUtcDay(date: Date): number {
@@ -127,6 +118,7 @@ export function PreorderWidget({
     } catch (error) {
       const message = error instanceof Error ? error.message : "Your order could not be placed. Please try again.";
       setSubmitError(message);
+      toast.error("Your order could not be placed", { description: message });
       if (error instanceof ApiRequestError && typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
         setRetryAfterSeconds(error.retryAfterSeconds);
         setCountdownActive(true);
@@ -182,7 +174,7 @@ export function PreorderWidget({
               <option value="" disabled>
                 Select district
               </option>
-              {deliveryDistricts.map((district) => (
+              {DISTRICT_OPTIONS.map((district) => (
                 <option key={district} value={district}>
                   {district}
                 </option>
