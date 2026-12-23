@@ -72,16 +72,28 @@ export function LoginForm() {
     setGoogleSubmitting(true);
     setError(null);
     const next = safeNextPath(searchParams.get("next")) ?? "/dashboard/user";
-    const { error: googleError } = await authClient.signIn.social({
-      provider: "google",
-      // Better Auth redirects from the backend origin, so a relative callback
-      // would resolve to the backend (e.g. :5000). Use the frontend origin.
-      callbackURL: `${window.location.origin}${next}`,
-    });
-    if (googleError) {
-      const message = formErrorMessage(googleError, "Google sign-in could not be started.");
+    try {
+      const { error: googleError } = await authClient.signIn.social({
+        provider: "google",
+        // Better Auth redirects from the backend origin, so a relative callback
+        // would resolve to the backend (e.g. :5000). Use the frontend origin.
+        callbackURL: `${window.location.origin}${next}`,
+      });
+      if (googleError) {
+        const message = formErrorMessage(googleError, "Google sign-in could not be started.");
+        setError(message);
+        toast.error("Google sign-in failed", { description: message });
+      }
+    } catch (googleFailure) {
+      // A thrown transport error must not escape as an unhandled rejection
+      // (secondary exception + stuck spinner); surface it like other failures.
+      const message =
+        googleFailure instanceof Error && googleFailure.message.trim()
+          ? googleFailure.message
+          : "Google sign-in could not be started.";
       setError(message);
       toast.error("Google sign-in failed", { description: message });
+    } finally {
       setGoogleSubmitting(false);
     }
   }
@@ -192,14 +204,25 @@ export function RegisterForm() {
   async function handleGoogle() {
     setGoogleSubmitting(true);
     setError(null);
-    const { error: googleError } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}${registerNextPath ?? "/dashboard/user"}`,
-    });
-    if (googleError) {
-      const message = formErrorMessage(googleError, "Google sign-in could not be started.");
+    try {
+      const { error: googleError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}${registerNextPath ?? "/dashboard/user"}`,
+      });
+      if (googleError) {
+        const message = formErrorMessage(googleError, "Google sign-in could not be started.");
+        setError(message);
+        toast.error("Google sign-in failed", { description: message });
+      }
+    } catch (googleFailure) {
+      // See LoginForm: never let a thrown transport error escape unhandled.
+      const message =
+        googleFailure instanceof Error && googleFailure.message.trim()
+          ? googleFailure.message
+          : "Google sign-in could not be started.";
       setError(message);
       toast.error("Google sign-in failed", { description: message });
+    } finally {
       setGoogleSubmitting(false);
     }
   }
