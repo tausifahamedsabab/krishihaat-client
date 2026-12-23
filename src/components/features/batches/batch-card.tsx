@@ -43,9 +43,11 @@ export function BatchStatusBadge({ status }: { status: string }) {
 }
 
 export function BatchCard({ batch }: { batch: BatchCardData }) {
-  const isTerminal = batch.status === "Delivered" || batch.status === "Cancelled";
+  const isOpenStatus = batch.status === "Open";
   const isStockOut = batch.kgLeft <= 0 || batch.status.toLowerCase() === "soldout";
   const isFewLeft = !isStockOut && batch.kgLeft > 0 && batch.kgLeft <= 100;
+  // Extra feature flag: stock-out preorder is off unless explicitly enabled.
+  const stockOutPreorderEnabled = process.env.NEXT_PUBLIC_ENABLE_STOCK_OUT_PREORDER === "true";
   const progressPercent =
     batch.totalKg && batch.totalKg > 0
       ? Math.max(0, Math.min(100, Math.round(((batch.totalKg - batch.kgLeft) / batch.totalKg) * 100)))
@@ -68,9 +70,13 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
         </Link>
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <BatchStatusBadge status={batch.status} />
-          {!isTerminal ? (
+          {isOpenStatus ? (
             <Badge tone={isStockOut ? "amber" : "green"} dot>
-              {isStockOut ? "Stock Out · Preorder" : "Available Now · Normal Order"}
+              {isStockOut
+                ? stockOutPreorderEnabled
+                  ? "Stock Out · Preorder"
+                  : "Sold Out"
+                : "Available Now · Normal Order"}
             </Badge>
           ) : null}
           {isFewLeft ? <StatusBadge status="few_left" /> : null}
@@ -147,9 +153,13 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
         </div>
 
         <div className="pt-3">
-          {isTerminal ? (
+          {!isOpenStatus ? (
             <Button variant="outline" disabled className="w-full">
-              Batch Closed
+              {batch.status === "Dispatched" ? "View Details" : "Batch Closed"}
+            </Button>
+          ) : isStockOut && !stockOutPreorderEnabled ? (
+            <Button variant="outline" disabled className="w-full">
+              Sold Out
             </Button>
           ) : isStockOut ? (
             <Button href={`/batches/${batch.id}`} variant="primary" className="w-full">

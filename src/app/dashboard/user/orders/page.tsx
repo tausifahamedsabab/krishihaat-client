@@ -27,6 +27,8 @@ const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
   { value: "pending_payment", label: "Pending Payment" },
   { value: "paid", label: "Paid" },
+  { value: "dispatched", label: "Dispatched" },
+  { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
   { value: "refund_pending", label: "Refund Pending" },
 ];

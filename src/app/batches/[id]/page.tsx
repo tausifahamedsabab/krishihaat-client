@@ -56,7 +56,9 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
       ? Math.max(0, Math.min(100, Math.round(((batch.totalKg - batch.availableKg) / batch.totalKg) * 100)))
       : 0;
   const isSoldOut = batch.availableKg <= 0;
-  const isTerminal = batch.status === "Delivered" || batch.status === "Cancelled";
+  const isOpenStatus = batch.status === "Open";
+  // Extra feature flag: stock-out preorder is off unless explicitly enabled.
+  const stockOutPreorderEnabled = process.env.NEXT_PUBLIC_ENABLE_STOCK_OUT_PREORDER === "true";
 
   return (
     <section className="container py-10 lg:py-14">
@@ -81,9 +83,13 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
             />
             <div className="absolute left-4 top-4 flex flex-wrap gap-2">
               <BatchStatusBadge status={batch.status} />
-              {!isTerminal ? (
+              {isOpenStatus ? (
                 <Badge tone={isSoldOut ? "amber" : "green"} dot>
-                  {isSoldOut ? "Stock Out · Preorder" : "Available Now · Normal Order"}
+                  {isSoldOut
+                    ? stockOutPreorderEnabled
+                      ? "Stock Out · Preorder"
+                      : "Sold Out"
+                    : "Available Now · Normal Order"}
                 </Badge>
               ) : null}
             </div>

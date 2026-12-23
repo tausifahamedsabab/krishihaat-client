@@ -47,6 +47,7 @@ export function PreorderSection({ batch }: { batch: PreorderWidgetBatch & { id: 
     <PreorderWidget
       batch={batch}
       isAuthenticated={Boolean(user)}
+      viewerRole={user?.role ?? null}
       onSubmitOrder={user ? handleSubmitOrder : undefined}
     />
   );
