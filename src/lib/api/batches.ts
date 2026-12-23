@@ -65,7 +65,7 @@ export async function getBatchById(id: string): Promise<BatchDetail> {
 }
 
 export async function getFeaturedBatches(limit = 6): Promise<BatchSummary[]> {
-  const result = await getBatches({ status: "Open", sort: "harvestDate:asc", page: 1, limit });
+  const result = await getBatches({ status: "open", sort: "harvestDate:asc", page: 1, limit });
   return result.data;
 }
 
@@ -102,8 +102,8 @@ export function toBatchCardData(batch: BatchSummary): BatchCardData {
     pricePerKg: batch.pricePerKg,
     kgLeft: batch.availableKg,
     totalKg: batch.totalKg,
-    imageSrc: batch.imageUrl ?? FALLBACK_BATCH_IMAGE,
-    imageAlt: batch.imageUrl
+    imageSrc: batch.image ?? FALLBACK_BATCH_IMAGE,
+    imageAlt: batch.image
       ? batch.title
       : `Illustration of a harvest basket for ${batch.crop.name} from ${batch.district}`,
     status: batch.status,

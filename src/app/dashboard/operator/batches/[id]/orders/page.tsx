@@ -131,7 +131,7 @@ export default function OperatorBatchOrdersPage() {
               </span>
               .
             </p>
-            {result.batch.status === "Open" || result.batch.status === "Dispatched" ? (
+            {result.batch.status === "open" || result.batch.status === "dispatched" ? (
               <form onSubmit={handleAddStock} className="flex flex-wrap items-end gap-3">
                 <Field
                   label="Quantity (kg)"

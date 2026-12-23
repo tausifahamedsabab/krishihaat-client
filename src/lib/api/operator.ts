@@ -51,7 +51,7 @@ export interface CreateBatchInput {
   pricePerKg: number;
   minOrderKg: number;
   deliveryCharge: number;
-  imageUrl?: string;
+  image?: string;
   listingType: "ready" | "upcoming";
 }
 

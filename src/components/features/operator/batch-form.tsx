@@ -63,7 +63,7 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
       if (mode === "edit" && batchId) {
         const batch = await getOwnBatch(token, batchId);
         setInitialBatch(batch);
-        setImageUrl(batch.imageUrl ?? "");
+        setImageUrl(batch.image ?? "");
       }
     } catch (error) {
       setLoadError(
@@ -125,7 +125,7 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
       pricePerKg: Number(formData.get("pricePerKg")),
       minOrderKg: Number(formData.get("minOrderKg")),
       deliveryCharge: Number(formData.get("deliveryCharge") ?? 0),
-      imageUrl: imageUrl || undefined,
+      image: imageUrl || undefined,
       listingType: String(formData.get("listingType") ?? "upcoming") as "ready" | "upcoming",
     };
 

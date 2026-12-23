@@ -36,10 +36,10 @@ import {
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
-  { value: "Open", label: "Open" },
-  { value: "Dispatched", label: "Dispatched" },
-  { value: "Delivered", label: "Delivered" },
-  { value: "Cancelled", label: "Cancelled" },
+  { value: "open", label: "Open" },
+  { value: "dispatched", label: "Dispatched" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
 ];
 
 type PendingAction =
@@ -134,7 +134,7 @@ export default function OperatorBatchesPage() {
           <Eye className="h-4 w-4" aria-hidden="true" />
           Orders
         </Button>
-        {batch.status === "Open" ? (
+        {batch.status === "open" ? (
           <>
             <Button href={`/dashboard/operator/batches/${batch.id}/edit`} variant="outline" size="sm">
               <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -143,7 +143,7 @@ export default function OperatorBatchesPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setPendingAction({ type: "status", batch, targetStatus: "Dispatched" })}
+              onClick={() => setPendingAction({ type: "status", batch, targetStatus: "dispatched" })}
             >
               <Truck className="h-4 w-4" aria-hidden="true" />
               Dispatch
@@ -151,18 +151,18 @@ export default function OperatorBatchesPage() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setPendingAction({ type: "status", batch, targetStatus: "Cancelled" })}
+              onClick={() => setPendingAction({ type: "status", batch, targetStatus: "cancelled" })}
             >
               <XCircle className="h-4 w-4" aria-hidden="true" />
               Cancel
             </Button>
           </>
         ) : null}
-        {batch.status === "Dispatched" ? (
+        {batch.status === "dispatched" ? (
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => setPendingAction({ type: "status", batch, targetStatus: "Delivered" })}
+            onClick={() => setPendingAction({ type: "status", batch, targetStatus: "delivered" })}
           >
             <Truck className="h-4 w-4" aria-hidden="true" />
             Mark delivered
@@ -365,13 +365,13 @@ export default function OperatorBatchesPage() {
               <p className="mt-2 text-body-md text-on-surface-muted">
                 {pendingAction.type === "delete"
                   ? `“${pendingAction.batch.title}” will be permanently deleted. This cannot be undone.`
-                  : pendingAction.targetStatus === "Cancelled"
+                  : pendingAction.targetStatus === "cancelled"
                     ? `Cancelling “${pendingAction.batch.title}” will cancel its pending orders. Paid orders will move to refund pending.`
                     : `“${pendingAction.batch.title}” will move to ${pendingAction.targetStatus}.`}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button
-                  variant={pendingAction.type === "delete" || pendingAction.targetStatus === "Cancelled" ? "destructive" : "primary"}
+                  variant={pendingAction.type === "delete" || pendingAction.targetStatus === "cancelled" ? "destructive" : "primary"}
                   loading={acting}
                   onClick={() => void confirmAction()}
                 >

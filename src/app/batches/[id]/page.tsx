@@ -56,7 +56,7 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
       ? Math.max(0, Math.min(100, Math.round(((batch.totalKg - batch.availableKg) / batch.totalKg) * 100)))
       : 0;
   const isSoldOut = batch.availableKg <= 0;
-  const isOpenStatus = batch.status === "Open";
+  const isOpenStatus = batch.status === "open";
   // Extra feature flag: stock-out preorder is off unless explicitly enabled.
   const stockOutPreorderEnabled = process.env.NEXT_PUBLIC_ENABLE_STOCK_OUT_PREORDER === "true";
 
@@ -74,8 +74,8 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
         <div className="min-w-0">
           <div className="relative overflow-hidden rounded-md shadow-card">
             <Image
-              src={batch.imageUrl ?? "/images/design/mango-crate.webp"}
-              alt={batch.imageUrl ? batch.title : `${batch.crop.name} harvest from ${batch.district}`}
+              src={batch.image ?? "/images/design/mango-crate.webp"}
+              alt={batch.image ? batch.title : `${batch.crop.name} harvest from ${batch.district}`}
               width={1200}
               height={896}
               priority

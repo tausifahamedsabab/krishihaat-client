@@ -24,11 +24,11 @@ import { BATCH_CATEGORIES, BATCH_DISTRICTS } from "@/lib/api/types";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
-  { value: "Open", label: "Open" },
+  { value: "open", label: "Open" },
   { value: "SoldOut", label: "Sold Out" },
-  { value: "Dispatched", label: "Dispatched" },
-  { value: "Delivered", label: "Delivered" },
-  { value: "Cancelled", label: "Cancelled" },
+  { value: "dispatched", label: "dispatched" },
+  { value: "delivered", label: "delivered" },
+  { value: "cancelled", label: "cancelled" },
 ];
 
 export default function AdminBatchesPage() {
@@ -90,7 +90,7 @@ export default function AdminBatchesPage() {
 
   async function handleStatusChange(batch: AdminBatch, targetStatus: string) {
     if (!token) return;
-    if (targetStatus === "Cancelled") {
+    if (targetStatus === "cancelled") {
       const confirmed = window.confirm(
         `Cancel "${batch.title}"? Pending orders will be cancelled and paid orders will move to refund pending.`,
       );
@@ -111,18 +111,18 @@ export default function AdminBatchesPage() {
   function renderStatusActions(batch: AdminBatch) {
     return (
       <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>
-        {batch.status === "Open" ? (
+        {batch.status === "open" ? (
           <>
-            <Button size="sm" variant="secondary" onClick={() => void handleStatusChange(batch, "Dispatched")}>
+            <Button size="sm" variant="secondary" onClick={() => void handleStatusChange(batch, "dispatched")}>
               <Truck className="h-4 w-4" aria-hidden="true" /> Dispatch
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => void handleStatusChange(batch, "Cancelled")}>
+            <Button size="sm" variant="ghost" onClick={() => void handleStatusChange(batch, "cancelled")}>
               <XCircle className="h-4 w-4" aria-hidden="true" /> Cancel
             </Button>
           </>
         ) : null}
-        {batch.status === "Dispatched" ? (
-          <Button size="sm" variant="secondary" onClick={() => void handleStatusChange(batch, "Delivered")}>
+        {batch.status === "dispatched" ? (
+          <Button size="sm" variant="secondary" onClick={() => void handleStatusChange(batch, "delivered")}>
             <Truck className="h-4 w-4" aria-hidden="true" /> Mark delivered
           </Button>
         ) : null}

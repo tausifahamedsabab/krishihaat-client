@@ -43,7 +43,7 @@ export function BatchStatusBadge({ status }: { status: string }) {
 }
 
 export function BatchCard({ batch }: { batch: BatchCardData }) {
-  const isOpenStatus = batch.status === "Open";
+  const isOpenStatus = batch.status === "open";
   const isStockOut = batch.kgLeft <= 0 || batch.status.toLowerCase() === "soldout";
   const isFewLeft = !isStockOut && batch.kgLeft > 0 && batch.kgLeft <= 100;
   // Extra feature flag: stock-out preorder is off unless explicitly enabled.
@@ -155,7 +155,7 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
         <div className="pt-3">
           {!isOpenStatus ? (
             <Button variant="outline" disabled className="w-full">
-              {batch.status === "Dispatched" ? "View Details" : "Batch Closed"}
+              {batch.status === "dispatched" ? "View Details" : "Batch Closed"}
             </Button>
           ) : isStockOut && !stockOutPreorderEnabled ? (
             <Button variant="outline" disabled className="w-full">

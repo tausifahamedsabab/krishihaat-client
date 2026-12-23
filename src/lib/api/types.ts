@@ -40,7 +40,7 @@ export interface BatchSummary {
   listingType: "ready" | "upcoming";
   farmName: string;
   farmVerified?: boolean;
-  imageUrl?: string;
+  image?: string;
   description?: string;
 }
 

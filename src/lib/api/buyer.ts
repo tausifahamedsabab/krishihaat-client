@@ -7,7 +7,7 @@ export interface BuyerOrderBatch {
   cropName?: string;
   district?: string;
   harvestDate?: string;
-  imageUrl?: string | null;
+  image?: string | null;
   farmName?: string;
   status?: string;
 }

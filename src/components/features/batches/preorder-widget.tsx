@@ -75,7 +75,7 @@ export function PreorderWidget({
   // PDF rules: orders only from an Open batch whose harvest date has not
   // passed, and only by buyers. Sold-out batches are disabled unless the
   // stock-out preorder extra feature is explicitly enabled.
-  const isOpenStatus = batch.status === "Open";
+  const isOpenStatus = batch.status === "open";
   const harvestDay = startOfUtcDay(new Date(batch.harvestDate));
   const today = startOfUtcDay(new Date());
   const isHarvestPassed = harvestDay < today;
