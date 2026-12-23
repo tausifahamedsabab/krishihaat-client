@@ -59,10 +59,12 @@ npm run dev                  # http://localhost:3000
 | Variable | Required | Description |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | Yes for data/auth calls | Base URL of the API server incl. Better Auth (`http://localhost:5000` locally) |
+| `SERVER_URL` | Server-side only | Target of the `/api/:path*` rewrite in `next.config.mjs`; falls back to `NEXT_PUBLIC_API_URL`, then `http://localhost:5000`. Never exposed to the browser |
 | `NEXT_PUBLIC_ENABLE_STOCK_OUT_PREORDER` | No (default `false`) | Extra feature: enables the stock-out preorder queue; the PDF "Sold Out" behavior applies when off |
 
-Only `NEXT_PUBLIC_*` (non-secret) values belong in the client. `.env.local`
-is git-ignored; never commit secrets.
+`NEXT_PUBLIC_*` values are exposed to the browser; keep secrets out of them.
+`SERVER_URL` is read only by the Next.js server. `.env.local` is git-ignored;
+never commit secrets.
 
 ## Scripts
 
@@ -78,7 +80,9 @@ is git-ignored; never commit secrets.
 ## Deployment (Vercel)
 
 Import this repository with root directory `client/`. Set
-`NEXT_PUBLIC_API_URL` to the production API origin (HTTPS). The API
+`NEXT_PUBLIC_API_URL` to the production API origin (HTTPS) and `SERVER_URL`
+to the same API origin so the Next.js `/api/:path*` rewrite can proxy
+same-origin requests (no CORS, first-party cookies). The API
 origin must allow this deployment's origin in CORS/`CLIENT_URL` and
 Better Auth trusted origins. For cookie-based sessions to work smoothly,
 prefer same-site subdomains (e.g. `app.` + `api.`); cross-site setups need
