@@ -65,6 +65,7 @@ export function PreorderWidget({
   const [quantityKg, setQuantityKg] = useState(batch.minOrderKg);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [orderSavedPaymentFailed, setOrderSavedPaymentFailed] = useState(false);
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | undefined>(undefined);
   const [countdownActive, setCountdownActive] = useState(false);
 
@@ -110,6 +111,7 @@ export function PreorderWidget({
     const formData = new FormData(event.currentTarget);
     setSubmitting(true);
     setSubmitError(null);
+    setOrderSavedPaymentFailed(false);
     setRetryAfterSeconds(undefined);
     setCountdownActive(false);
     try {
@@ -122,8 +124,10 @@ export function PreorderWidget({
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Your order could not be placed. Please try again.";
+      const savedButUnpaid = error instanceof ApiRequestError && error.code === "ORDER_SAVED_PAYMENT_FAILED";
+      setOrderSavedPaymentFailed(savedButUnpaid);
       setSubmitError(message);
-      toast.error("Your order could not be placed", { description: message });
+      toast.error(savedButUnpaid ? "Order saved - finish payment from My Orders" : "Your order could not be placed", { description: message });
       if (error instanceof ApiRequestError && typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
         setRetryAfterSeconds(error.retryAfterSeconds);
         setCountdownActive(true);
@@ -273,7 +277,7 @@ export function PreorderWidget({
 
       {submitError ? (
         <div className="mt-4 space-y-3">
-          <FormAlert variant="error" title={isStockOutPreorder ? "Could not place pre-order" : "Could not place order"} description={submitError} />
+          <FormAlert variant="error" title={orderSavedPaymentFailed ? "Order saved - payment not started" : isStockOutPreorder ? "Could not place pre-order" : "Could not place order"} description={submitError} />
           {typeof retryAfterSeconds === "number" && retryAfterSeconds > 0 && countdownActive ? (
             <div className="flex items-center gap-3">
               <RetryCountdown seconds={retryAfterSeconds} onElapsed={() => setCountdownActive(false)} />
