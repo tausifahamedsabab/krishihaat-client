@@ -67,7 +67,8 @@ export default function AdminCropsPage() {
       name: String(formData.get("name") ?? "").trim(),
       category: String(formData.get("category") ?? ""),
       description: String(formData.get("description") ?? "").trim() || undefined,
-      imageUrl: String(formData.get("imageUrl") ?? "").trim() || undefined,
+      image: String(formData.get("image") ?? "").trim() || undefined,
+      season: String(formData.get("season") ?? "").trim() || undefined,
     };
 
     setSaving(true);
@@ -158,10 +159,13 @@ export default function AdminCropsPage() {
               </Field>
             </div>
             <Field label="Description" htmlFor="crop-description">
-              <Textarea id="crop-description" name="description" defaultValue={editing?.description ?? ""} placeholder="Season, varieties, quality notes…" />
+              <Textarea id="crop-description" name="description" defaultValue={editing?.description ?? ""} placeholder="Varieties, quality notes…" />
             </Field>
-            <Field label="Image URL" htmlFor="crop-image-url" hint="Hosted image URL (ImgBB) or a site-relative /images/… path. Uploads happen on the batch form.">
-              <Input id="crop-image-url" name="imageUrl" defaultValue={editing?.imageUrl ?? ""} placeholder="https://… or /images/design/…" />
+            <Field label="Season" htmlFor="crop-season" hint="e.g. May to July">
+              <Input id="crop-season" name="season" defaultValue={editing?.season ?? ""} placeholder="May to July" maxLength={60} />
+            </Field>
+            <Field label="Image URL" htmlFor="crop-image" hint="Hosted image URL (ImgBB) or a site-relative /images/… path. Uploads happen on the batch form.">
+              <Input id="crop-image" name="image" defaultValue={editing?.image ?? ""} placeholder="https://… or /images/design/…" />
             </Field>
             <div className="flex flex-wrap gap-3">
               <Button type="submit" loading={saving}>
@@ -207,6 +211,7 @@ export default function AdminCropsPage() {
                   <tr className="border-b border-border bg-cream text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">
                     <th scope="col" className="px-5 py-3">Crop</th>
                     <th scope="col" className="px-5 py-3">Category</th>
+                    <th scope="col" className="px-5 py-3">Season</th>
                     <th scope="col" className="px-5 py-3">Status</th>
                     <th scope="col" className="px-5 py-3">Actions</th>
                   </tr>
@@ -223,6 +228,7 @@ export default function AdminCropsPage() {
                         ) : null}
                       </th>
                       <td className="px-5 py-4">{crop.category}</td>
+                  <td className="px-5 py-4 text-on-surface-muted">{crop.season ?? "—"}</td>
                       <td className="px-5 py-4">
                         <Badge tone={crop.isActive ? "green" : "neutral"} dot>
                           {crop.isActive ? "Active" : "Inactive"}

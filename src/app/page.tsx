@@ -283,7 +283,7 @@ export default async function HomePage() {
                 >
                   <div className="relative aspect-[16/9] overflow-hidden">
                     <Image
-                      src={crop.imageUrl ?? "/images/design/mango-crate.webp"}
+                      src={crop.image ?? "/images/design/mango-crate.webp"}
                       alt={crop.name}
                       fill
                       sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
@@ -295,7 +295,7 @@ export default async function HomePage() {
                       {crop.name}
                     </h3>
                     <p className="mt-1 text-body-md text-on-surface-muted">
-                      {crop.seasonLabel ? `${crop.seasonLabel} · ` : ""}
+                      {crop.season ? `${crop.season} · ` : ""}
                       {crop.openBatchCount !== undefined
                         ? `${crop.openBatchCount} open batches`
                         : crop.category}

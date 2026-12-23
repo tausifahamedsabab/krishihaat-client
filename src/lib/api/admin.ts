@@ -133,7 +133,8 @@ export interface CropInput {
   name: string;
   category: string;
   description?: string;
-  imageUrl?: string;
+  image?: string;
+  season?: string;
 }
 
 export async function createCrop(token: string, input: CropInput): Promise<AdminCrop> {

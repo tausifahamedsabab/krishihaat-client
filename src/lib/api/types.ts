@@ -19,9 +19,9 @@ export interface CropSummary {
   id: string;
   name: string;
   category: string;
-  seasonLabel?: string;
+  season?: string;
   openBatchCount?: number;
-  imageUrl?: string;
+  image?: string;
 }
 
 export interface BatchSummary {
