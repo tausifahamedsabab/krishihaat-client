@@ -17,6 +17,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/components/providers/auth-provider";
 import { AdminApiError, listAdminUsers, verifyOperator, type AdminUser } from "@/lib/api/admin";
+import {
+  getOperatorVerificationAction,
+  isPendingOperator,
+  runVerificationAction,
+} from "@/lib/operator-verification";
 
 const ROLE_OPTIONS = [
   { value: "", label: "All Users" },
@@ -50,6 +55,7 @@ export default function AdminUsersPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [pendingVerify, setPendingVerify] = useState<{ user: AdminUser; verified: boolean } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
 
   useEffect(() => {
     const handle = setTimeout(() => setDebouncedQuery(query.trim()), 350);
@@ -95,24 +101,32 @@ export default function AdminUsersPage() {
   }
 
   async function handleVerify(user: AdminUser, verified: boolean, reason?: string) {
-    if (!token) return;
+    const accessToken = token;
+    if (!accessToken || verifyingId) return;
 
     setActionError(null);
-    try {
-      const updated = await verifyOperator(token, user.id, verified, reason);
-      toast.success(verified ? "Operator verified" : "Operator verification removed");
-      setSelected(updated);
-      await loadUsers();
-    } catch (verifyError) {
+    setVerifyingId(user.id);
+    const result = await runVerificationAction(users, user, (id) =>
+      verified
+        ? verifyOperator(accessToken, id, true)
+        : verifyOperator(accessToken, id, false, reason),
+    );
+
+    if (result.error) {
+      // The previous verification status is preserved (list state unchanged).
       const message =
-        verifyError instanceof AdminApiError ? verifyError.message : "Operator verification failed.";
+        result.error instanceof AdminApiError ? result.error.message : "Operator verification failed.";
       setActionError(message);
       toast.error("Operator verification failed", { description: message });
+    } else if (result.updated) {
+      // Update the row immediately, then refresh to stay in sync with the server.
+      setUsers(result.users);
+      setSelected(result.updated);
+      toast.success(verified ? "Operator verified" : "Operator verification removed");
+      await loadUsers();
     }
+    setVerifyingId(null);
   }
-
-  const isPendingOperator = (user: AdminUser) =>
-    user.role === "user" && !user.isVerified && Boolean(user.farmName);
 
   return (
     <div>
@@ -262,18 +276,32 @@ export default function AdminUsersPage() {
                       <td className="px-5 py-4">
                         {isPendingOperator(user) ? (
                           <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>
-                            <Button size="sm" onClick={() => requestVerify(user, true)}>
+                            <Button size="sm" loading={verifyingId === user.id} disabled={verifyingId !== null && verifyingId !== user.id} onClick={() => requestVerify(user, true)}>
                               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                               Verify
                             </Button>
-                            <Button variant="outline" size="sm" onClick={() => requestVerify(user, false)}>
+                            <Button variant="outline" size="sm" disabled={verifyingId !== null} onClick={() => requestVerify(user, false)}>
                               <ShieldX className="h-4 w-4" aria-hidden="true" />
                               Reject
                             </Button>
                           </div>
-                        ) : user.role === "operator" && user.isVerified ? (
-                          <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); requestVerify(user, false); }}>
-                            Unverify
+                        ) : getOperatorVerificationAction(user) !== "none" ? (
+                          <Button
+                            variant={getOperatorVerificationAction(user) === "unverify" ? "ghost" : "primary"}
+                            size="sm"
+                            loading={verifyingId === user.id}
+                            disabled={verifyingId !== null && verifyingId !== user.id}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              requestVerify(user, getOperatorVerificationAction(user) === "verify");
+                            }}
+                          >
+                            {getOperatorVerificationAction(user) === "unverify" ? "Unverify" : (
+                              <>
+                                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                                Verify
+                              </>
+                            )}
                           </Button>
                         ) : (
                           <span className="text-on-surface-muted">—</span>
@@ -303,11 +331,27 @@ export default function AdminUsersPage() {
                   </p>
                   {isPendingOperator(user) ? (
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" onClick={() => requestVerify(user, true)}>
+                      <Button size="sm" loading={verifyingId === user.id} disabled={verifyingId !== null && verifyingId !== user.id} onClick={() => requestVerify(user, true)}>
                         <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Verify
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => requestVerify(user, false)}>
+                      <Button variant="outline" size="sm" disabled={verifyingId !== null} onClick={() => requestVerify(user, false)}>
                         <ShieldX className="h-4 w-4" aria-hidden="true" /> Reject
+                      </Button>
+                    </div>
+                  ) : getOperatorVerificationAction(user) !== "none" ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant={getOperatorVerificationAction(user) === "unverify" ? "ghost" : "primary"}
+                        size="sm"
+                        loading={verifyingId === user.id}
+                        disabled={verifyingId !== null && verifyingId !== user.id}
+                        onClick={() => requestVerify(user, getOperatorVerificationAction(user) === "verify")}
+                      >
+                        {getOperatorVerificationAction(user) === "unverify" ? "Unverify" : (
+                          <>
+                            <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Verify
+                          </>
+                        )}
                       </Button>
                     </div>
                   ) : null}
@@ -371,7 +415,9 @@ export default function AdminUsersPage() {
         description={
           pendingVerify?.verified
             ? "The operator will be able to publish harvest batches."
-            : "The account stays a buyer. The reason is optional and is shown to the applicant."
+            : pendingVerify?.user.role === "operator"
+              ? "The operator will lose access to batch management until verified again."
+              : "The account stays a buyer. The reason is optional and is shown to the applicant."
         }
         confirmLabel={pendingVerify?.verified ? "Verify operator" : "Confirm"}
         tone={pendingVerify?.verified ? "primary" : "destructive"}
@@ -388,7 +434,7 @@ export default function AdminUsersPage() {
         }}
         onCancel={() => setPendingVerify(null)}
       >
-        {pendingVerify && !pendingVerify.verified ? (
+        {pendingVerify && !pendingVerify.verified && pendingVerify.user.role === "user" ? (
           <Field label="Reason (optional)" htmlFor="reject-reason">
             <Textarea
               id="reject-reason"
