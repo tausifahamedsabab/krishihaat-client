@@ -2,27 +2,45 @@
 
 Farm-to-Home Harvest Pre-Order Platform — web client (Next.js App Router).
 
-UI rebuilt from the Google Stitch export in `../design/` using the design
-tokens in `tailwind.config.ts` / `src/app/globals.css` and the optimized
-images in `public/images/design/` (provenance: `docs/design-assets.md`).
-The original export is read-only reference material and is never copied
-into production pages as raw HTML.
+KrishiHaat connects verified Bangladeshi farmer groups (operators) with city buyers: operators publish upcoming harvest batches, buyers pre-order by the kilogram and pay online through SSLCommerz, and admins manage crops, verify operators and watch platform analytics.
 
-## Stack
+- **Live site:** `https://krishihaat.vercel.app` *(placeholder — replace with the deployed frontend URL)*
+- **API:** `https://krishihaat-server-xi.vercel.app` *(intended production API; see the server repository)*
+- **Repositories:** [client](https://github.com/tausifahamedsabab/krishihaat-client) · [server](https://github.com/tausifahamedsabab/krishihaat-server)
 
-- Next.js 15 (App Router) + React 19 + TypeScript (strict)
-- Tailwind CSS 3 + shadcn-compatible primitives (`src/components/ui`)
-- Better Auth client (`better-auth/react`, JWT plugin) — session cookie
-  mints short-lived JWTs kept in memory only
-- Lucide icons
+## Demo accounts
+
+Created by `npm run seed` in the server repository (password for all: `Demo1234`).
+
+| Role | Email | Notes |
+|---|---|---|
+| Admin | `admin@krishihaat.demo` | Crops CRUD, operator verification, analytics |
+| Operator (verified) | `operator1@krishihaat.demo` | Can publish and manage batches |
+| Operator (unverified) | `operator-pending@krishihaat.demo` | Waits for admin verification |
+| User (buyer) | `buyer@krishihaat.demo` | Places pre-orders and pays |
+
+These are development seed credentials only; never use them in production.
+
+## AI feature
+
+**KrishiHaat AI Assistant** — a Gemini-powered farm-produce assistant. Buyers (and operators) ask questions such as "Do you have mangoes in Dhaka this month?" and the server answers from the live open harvest batches stored in MongoDB, with a system instruction that keeps it on topic and prevents invented listings. The Gemini API key stays on the Express server; the client only calls `POST /api/ai/chat`. Reachable from the navbar and the buyer dashboard (`/dashboard/user/ai-assistant`), with loading and friendly error states.
+
+## Stack & npm packages
+
+- `next` 15 (App Router), `react` 19, `typescript` (strict)
+- `tailwindcss` 3 + shadcn-compatible primitives in `src/components/ui`
+- `better-auth` (+ `@better-auth/mongo-adapter` on the server) with the JWT plugin
+- `lucide-react` icons, `clsx` + `tailwind-merge` (`cn`), `sonner` toasts, `motion` animations, `recharts` admin chart
+- ESLint (`eslint-config-next`), PostCSS, Autoprefixer
 
 ## Pages
 
 Public: `/`, `/batches`, `/batches/[id]`, `/about`, `/login`, `/register`,
-`/payment/result`, custom 404. Dashboards: `/dashboard/user` (+orders,
-payments, profile, ai-assistant), `/dashboard/operator` (+batches, new,
-edit, batch orders, profile), `/dashboard/admin` (+crops, users, batches,
-transactions, profile). Listing filters live in the URL query string;
+`/payment/success`, `/payment/fail`, `/payment/cancel`, custom 404.
+Dashboards: `/dashboard/user` (+orders, payments, ai-assistant),
+`/dashboard/operator` (+batches, new, edit, batch orders), `/dashboard/admin`
+(+crops, users, batches, transactions), shared `/dashboard/profile` and
+`/dashboard/notifications`. Listing filters live in the URL query string;
 dashboards are role-guarded client-side **and** enforced by server
 middleware (never trust the UI guard alone).
 
@@ -41,6 +59,7 @@ npm run dev                  # http://localhost:3000
 | Variable | Required | Description |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | Yes for data/auth calls | Base URL of the API server incl. Better Auth (`http://localhost:5000` locally) |
+| `NEXT_PUBLIC_ENABLE_STOCK_OUT_PREORDER` | No (default `false`) | Extra feature: enables the stock-out preorder queue; the PDF "Sold Out" behavior applies when off |
 
 Only `NEXT_PUBLIC_*` (non-secret) values belong in the client. `.env.local`
 is git-ignored; never commit secrets.
@@ -78,6 +97,5 @@ repo automatically.
   server returns 503 and the UI shows that state honestly.
 - Checkout redirects to SSLCommerz from My Orders; payment confirmation
   always happens server-side (see server `DECISIONS.md`).
-- Git history: the assignment requires ≥20 client commits; the project is
-  at 14 after G10. The remaining commits should come from future meaningful
-  work (deployment, E2E tests, manual-QA fixes) — not filler commits.
+- No client-side test runner is configured; the server suite covers the
+  business logic.
