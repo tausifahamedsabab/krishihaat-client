@@ -107,7 +107,7 @@ export default function BuyerOrdersPage() {
     setRetryCount((value) => value + 1);
   }
 
-  async function handlePayNow(orderId: string) {
+  async function handleRetryPayment(orderId: string) {
     const accessToken = token ?? (await refreshToken());
     if (!accessToken) {
       setPayError("Please sign in again to continue to payment.");
@@ -144,7 +144,8 @@ export default function BuyerOrdersPage() {
 
       {justCreated ? (
         <p role="status" className="mt-5 rounded-xl bg-sage px-4 py-3 text-body-md text-primary-deep">
-          Order created — payment is pending. Use “Pay now” on a pending order to continue to secure SSLCommerz checkout.
+          Order saved. If the payment window did not open, use “Retry payment” on a pending order to
+          continue to secure SSLCommerz checkout.
         </p>
       ) : null}
 
@@ -353,14 +354,16 @@ export default function BuyerOrdersPage() {
                     </div>
                   ) : null}
                 </dl>
-                {selectedOrder.status === "pending" && canPay(selectedOrder) ? (
+                {selectedOrder.status === "pending" &&
+                selectedOrder.paymentStatus === "unpaid" &&
+                canPay(selectedOrder) ? (
                   <div className="mt-6">
                     <Button
                       loading={payingOrderId === selectedOrder.id}
                       disabled={payingOrderId !== null}
-                      onClick={() => void handlePayNow(selectedOrder.id)}
+                      onClick={() => void handleRetryPayment(selectedOrder.id)}
                     >
-                      Pay now with SSLCommerz
+                      Retry payment
                     </Button>
                     <p className="mt-2 text-label-sm text-on-surface-muted">
                       You will be redirected to the secure SSLCommerz gateway. Stock is only confirmed after server-side validation.

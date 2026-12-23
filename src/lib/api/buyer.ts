@@ -1,5 +1,6 @@
 ﻿import type { SessionUser } from "@/lib/auth-types";
 import { ApiRequestError, requestJson } from "@/lib/api/http";
+import type { InitiatePaymentResult } from "@/lib/api/payments";
 
 export interface BuyerOrderBatch {
   id: string;
@@ -146,12 +147,22 @@ export async function listBuyerOrders(
   return payload as PaginatedResult<BuyerOrder>;
 }
 
-export async function createBuyerOrder(token: string, input: CreateOrderInput): Promise<BuyerOrder> {
-  const payload = await buyerFetch<{ data: BuyerOrder }>(token, "/api/orders", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-  return payload.data;
+export interface CreateOrderResult {
+  order: BuyerOrder;
+  /** Gateway session started with the order; null for a queued preorder. */
+  payment: InitiatePaymentResult | null;
+}
+
+export async function createBuyerOrder(token: string, input: CreateOrderInput): Promise<CreateOrderResult> {
+  const payload = await buyerFetch<{ data: BuyerOrder; payment?: InitiatePaymentResult | null }>(
+    token,
+    "/api/orders",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+  return { order: payload.data, payment: payload.payment ?? null };
 }
 
 export async function getBuyerOrderById(token: string, id: string): Promise<BuyerOrder> {
