@@ -24,7 +24,7 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-cream/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 select-none border-b border-border bg-cream/90 backdrop-blur-md">
       <div className="container flex items-center justify-between gap-6 py-4">
         <Logo />
 

@@ -48,7 +48,7 @@ export function DashboardSidebar({
         <Logo />
       </div>
 
-      <nav aria-label="Dashboard" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Dashboard" className="flex-1 select-none space-y-1 overflow-y-auto px-3 py-4">
         {items.map((item) => {
           const Icon = item.icon;
           const isActive =

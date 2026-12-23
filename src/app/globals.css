@@ -49,7 +49,7 @@
   }
 
   body {
-    @apply bg-background font-sans text-foreground antialiased selection:bg-accent selection:text-on-accent;
+    @apply bg-background font-sans text-foreground antialiased selection:bg-sage selection:text-primary-deep;
   }
 
   /* Primary-green focus indicator: the amber ring only reaches 1.91:1 on
