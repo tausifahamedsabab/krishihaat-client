@@ -7,12 +7,14 @@ import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/components/providers/auth-provider";
 import { AdminApiError, listAdminUsers, verifyOperator, type AdminUser } from "@/lib/api/admin";
 
@@ -46,6 +48,8 @@ export default function AdminUsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [pendingVerify, setPendingVerify] = useState<{ user: AdminUser; verified: boolean } | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     const handle = setTimeout(() => setDebouncedQuery(query.trim()), 350);
@@ -85,13 +89,13 @@ export default function AdminUsersPage() {
     setRetryCount((value) => value + 1);
   }
 
-  async function handleVerify(user: AdminUser, verified: boolean) {
+  function requestVerify(user: AdminUser, verified: boolean) {
+    setRejectReason("");
+    setPendingVerify({ user, verified });
+  }
+
+  async function handleVerify(user: AdminUser, verified: boolean, reason?: string) {
     if (!token) return;
-    let reason: string | undefined;
-    if (!verified) {
-      reason = window.prompt(`Reason for rejecting ${user.name}'s operator application (optional):`) ?? undefined;
-      if (reason === null) return;
-    }
 
     setActionError(null);
     try {
@@ -258,17 +262,17 @@ export default function AdminUsersPage() {
                       <td className="px-5 py-4">
                         {isPendingOperator(user) ? (
                           <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>
-                            <Button size="sm" onClick={() => void handleVerify(user, true)}>
+                            <Button size="sm" onClick={() => requestVerify(user, true)}>
                               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                               Verify
                             </Button>
-                            <Button variant="outline" size="sm" onClick={() => void handleVerify(user, false)}>
+                            <Button variant="outline" size="sm" onClick={() => requestVerify(user, false)}>
                               <ShieldX className="h-4 w-4" aria-hidden="true" />
                               Reject
                             </Button>
                           </div>
                         ) : user.role === "operator" && user.isVerified ? (
-                          <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); void handleVerify(user, false); }}>
+                          <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); requestVerify(user, false); }}>
                             Unverify
                           </Button>
                         ) : (
@@ -299,10 +303,10 @@ export default function AdminUsersPage() {
                   </p>
                   {isPendingOperator(user) ? (
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" onClick={() => void handleVerify(user, true)}>
+                      <Button size="sm" onClick={() => requestVerify(user, true)}>
                         <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Verify
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => void handleVerify(user, false)}>
+                      <Button variant="outline" size="sm" onClick={() => requestVerify(user, false)}>
                         <ShieldX className="h-4 w-4" aria-hidden="true" /> Reject
                       </Button>
                     </div>
@@ -354,6 +358,48 @@ export default function AdminUsersPage() {
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingVerify)}
+        title={
+          pendingVerify?.verified
+            ? `Verify “${pendingVerify?.user.name}”?`
+            : pendingVerify?.user.role === "operator"
+              ? `Remove verification from “${pendingVerify?.user.name}”?`
+              : `Reject “${pendingVerify?.user.name}”'s operator application?`
+        }
+        description={
+          pendingVerify?.verified
+            ? "The operator will be able to publish harvest batches."
+            : "The account stays a buyer. The reason is optional and is shown to the applicant."
+        }
+        confirmLabel={pendingVerify?.verified ? "Verify operator" : "Confirm"}
+        tone={pendingVerify?.verified ? "primary" : "destructive"}
+        onConfirm={() => {
+          const target = pendingVerify;
+          setPendingVerify(null);
+          if (target) {
+            void handleVerify(
+              target.user,
+              target.verified,
+              target.verified ? undefined : rejectReason.trim() || undefined,
+            );
+          }
+        }}
+        onCancel={() => setPendingVerify(null)}
+      >
+        {pendingVerify && !pendingVerify.verified ? (
+          <Field label="Reason (optional)" htmlFor="reject-reason">
+            <Textarea
+              id="reject-reason"
+              value={rejectReason}
+              maxLength={500}
+              placeholder="e.g. Farm documents could not be verified yet."
+              onChange={(event) => setRejectReason(event.target.value)}
+            />
+          </Field>
+        ) : null}
+      </ConfirmDialog>
     </div>
   );
 }

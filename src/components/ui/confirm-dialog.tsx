@@ -13,6 +13,8 @@ export interface ConfirmDialogProps {
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Optional extra content (e.g. a reason field) between the description and the actions. */
+  children?: ReactNode;
 }
 
 /** Accessible confirmation modal used before destructive dashboard actions. */
@@ -25,6 +27,7 @@ export function ConfirmDialog({
   busy = false,
   onConfirm,
   onCancel,
+  children,
 }: ConfirmDialogProps) {
   if (!open) return null;
 
@@ -41,6 +44,7 @@ export function ConfirmDialog({
           {title}
         </h2>
         {description ? <div className="mt-2 text-body-md text-on-surface-muted">{description}</div> : null}
+        {children ? <div className="mt-4">{children}</div> : null}
         <div className="mt-6 flex justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={busy}>
             Cancel
