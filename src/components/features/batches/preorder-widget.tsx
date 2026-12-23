@@ -30,6 +30,9 @@ interface PreorderWidgetProps {
   isAuthenticated?: boolean;
   /** Role of the signed-in viewer; only "user" (buyer) may place orders. */
   viewerRole?: string | null;
+  /** Signed-in buyer identity shown as read-only fields. */
+  buyerName?: string | null;
+  buyerEmail?: string | null;
   /** Extra feature flag; defaults to NEXT_PUBLIC_ENABLE_STOCK_OUT_PREORDER. */
   stockOutPreorderEnabled?: boolean;
   onSubmitOrder?: (input: {
@@ -54,6 +57,8 @@ export function PreorderWidget({
   batch,
   isAuthenticated = false,
   viewerRole = null,
+  buyerName = null,
+  buyerEmail = null,
   stockOutPreorderEnabled = STOCK_OUT_PREORDER_DEFAULT,
   onSubmitOrder,
 }: PreorderWidgetProps) {
@@ -163,8 +168,23 @@ export function PreorderWidget({
 
       <div className="mt-5 space-y-4">
         <Field label="Full Name" htmlFor="order-full-name" required>
-          <Input id="order-full-name" name="fullName" autoComplete="name" placeholder="Your full name" required disabled={!canOrder} />
+          <Input
+            id="order-full-name"
+            name="fullName"
+            autoComplete="name"
+            placeholder="Your full name"
+            required
+            defaultValue={buyerName ?? ""}
+            readOnly={Boolean(buyerName)}
+            aria-readonly={Boolean(buyerName)}
+            disabled={!canOrder}
+          />
         </Field>
+        {buyerEmail ? (
+          <Field label="Email" htmlFor="order-email">
+            <Input id="order-email" name="email" type="email" value={buyerEmail} readOnly aria-readonly="true" disabled={!canOrder} />
+          </Field>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Phone Number" htmlFor="order-phone" required>
             <Input id="order-phone" name="phone" type="tel" autoComplete="tel" placeholder="01XXX-XXXXXX" required disabled={!canOrder} />

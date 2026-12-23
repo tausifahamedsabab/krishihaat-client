@@ -30,8 +30,13 @@ export default function OperatorOverviewPage() {
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
+  const isVerified = user?.isVerified ?? false;
+
   const loadStats = useCallback(async () => {
-    if (!token) return;
+    if (!token || !isVerified) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -45,7 +50,7 @@ export default function OperatorOverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, isVerified]);
 
   useEffect(() => {
     void loadStats();
@@ -66,7 +71,22 @@ export default function OperatorOverviewPage() {
         Your harvest batches, orders and earnings at a glance. Revenue counts paid orders only.
       </p>
 
-      {error ? (
+      {!isVerified ? (
+        <Card className="mt-8">
+          <CardContent className="py-8">
+            <h2 className="font-headline text-headline-md font-semibold text-on-surface">
+              Your account is waiting for admin verification.
+            </h2>
+            <p className="mt-2 max-w-2xl text-body-md text-on-surface-muted">
+              You can create batches after you are verified. Make sure your farm / group name is in
+              your profile so an admin can verify your group.
+            </p>
+            <Button href="/dashboard/profile" variant="outline" className="mt-4">
+              Go to profile
+            </Button>
+          </CardContent>
+        </Card>
+      ) : error ? (
         <div className="mt-8">
           <ErrorState
             message={error}
@@ -91,23 +111,23 @@ export default function OperatorOverviewPage() {
             <StatCard
               label="Total Batches"
               value={String(stats.totalBatches)}
-              sublabel={`${stats.openBatches} open · ${stats.soldOutBatches} sold out`}
+              sublabel={`${stats.soldOutBatches} sold out`}
               icon={<PackagePlus className="h-5 w-5" aria-hidden="true" />}
             />
             <StatCard
-              label="Dispatched"
-              value={String(stats.dispatchedBatches)}
-              sublabel={`${stats.deliveredBatches} delivered`}
+              label="Open Batches"
+              value={String(stats.openBatches)}
+              sublabel={`${stats.dispatchedBatches} dispatched · ${stats.deliveredBatches} delivered`}
               icon={<Truck className="h-5 w-5" aria-hidden="true" />}
             />
             <StatCard
-              label="Total Orders"
-              value={String(stats.totalOrders)}
-              sublabel={`${stats.pendingOrders} pending payment`}
+              label="Total Kg Sold"
+              value={`${stats.totalKgSold.toLocaleString("en-US")} kg`}
+              sublabel={`${stats.totalOrders} orders`}
               icon={<PackageCheck className="h-5 w-5" aria-hidden="true" />}
             />
             <StatCard
-              label="Paid Revenue"
+              label="Total Revenue"
               value={formatBdt(stats.paidRevenue)}
               sublabel="Validated payments only"
               icon={<Banknote className="h-5 w-5" aria-hidden="true" />}

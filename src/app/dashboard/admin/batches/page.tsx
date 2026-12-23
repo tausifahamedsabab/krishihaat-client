@@ -8,6 +8,7 @@ import { formatBdt } from "@/components/features/batches/batch-card";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Field } from "@/components/ui/field";
@@ -90,14 +91,19 @@ export default function AdminBatchesPage() {
     setRetryCount((value) => value + 1);
   }
 
+  const [pendingCancel, setPendingCancel] = useState<AdminBatch | null>(null);
+
   async function handleStatusChange(batch: AdminBatch, targetStatus: string) {
     if (!token) return;
     if (targetStatus === "cancelled") {
-      const confirmed = window.confirm(
-        `Cancel "${batch.title}"? Pending orders will be cancelled and paid orders will move to refund pending.`,
-      );
-      if (!confirmed) return;
+      setPendingCancel(batch);
+      return;
     }
+    await applyStatusChange(batch, targetStatus);
+  }
+
+  async function applyStatusChange(batch: AdminBatch, targetStatus: string) {
+    if (!token) return;
     setActionError(null);
     try {
       const updated = await updateAdminBatchStatus(token, batch.id, targetStatus);
@@ -301,6 +307,20 @@ export default function AdminBatchesPage() {
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingCancel)}
+        title={`Cancel "${pendingCancel?.title ?? "batch"}"?`}
+        description="Pending orders will be cancelled and paid orders will move to refund pending."
+        confirmLabel="Cancel batch"
+        tone="destructive"
+        onConfirm={() => {
+          const batch = pendingCancel;
+          setPendingCancel(null);
+          if (batch) void applyStatusChange(batch, "cancelled");
+        }}
+        onCancel={() => setPendingCancel(null)}
+      />
     </div>
   );
 }

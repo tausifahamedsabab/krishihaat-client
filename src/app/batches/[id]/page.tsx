@@ -153,11 +153,14 @@ export default async function BatchDetailsPage({ params }: BatchDetailsPageProps
                 <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">
                   Farmer group
                 </dt>
-                <dd className="mt-1 flex items-center gap-1.5 font-semibold text-on-surface">
+                <dd className="mt-1 flex flex-wrap items-center gap-1.5 font-semibold text-on-surface">
                   {batch.farmName}
                   {batch.farmVerified ? (
                     <BadgeCheck className="h-4 w-4 text-primary" aria-label="Verified farmer group" />
                   ) : null}
+                  <span className="block w-full text-label-sm font-normal text-on-surface-muted">
+                    Operator: {batch.operatorName ?? "Verified operator"} · {batch.district}
+                  </span>
                 </dd>
               </div>
               <div>

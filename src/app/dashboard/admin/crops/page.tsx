@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Field } from "@/components/ui/field";
@@ -34,6 +35,7 @@ export default function AdminCropsPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminCrop | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminCrop | null>(null);
   const [saving, setSaving] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -109,9 +111,10 @@ export default function AdminCropsPage() {
     }
   }
 
-  async function handleDelete(crop: AdminCrop) {
-    if (!token) return;
-    if (!window.confirm(`Delete "${crop.name}"? Crops referenced by batches cannot be deleted.`)) return;
+  async function confirmDelete() {
+    const crop = pendingDelete;
+    setPendingDelete(null);
+    if (!token || !crop) return;
     setActionError(null);
     try {
       await deleteCrop(token, crop.id);
@@ -254,7 +257,7 @@ export default function AdminCropsPage() {
                             variant="ghost"
                             size="sm"
                             className="text-danger hover:bg-danger-tint"
-                            onClick={() => void handleDelete(crop)}
+                            onClick={() => setPendingDelete(crop)}
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                             Delete
@@ -269,6 +272,16 @@ export default function AdminCropsPage() {
           </Card>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={`Delete "${pendingDelete?.name ?? "crop"}"?`}
+        description="Crops referenced by harvest batches cannot be deleted. Deactivate them instead."
+        confirmLabel="Delete crop"
+        tone="destructive"
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

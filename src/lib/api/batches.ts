@@ -40,6 +40,7 @@ function buildBatchQuery(params: BatchQueryParams): string {
   if (params.crop) searchParams.set("crop", params.crop);
   if (params.cropId) searchParams.set("cropId", params.cropId);
   if (params.sort) searchParams.set("sort", params.sort);
+  if (params.inStock) searchParams.set("inStock", "true");
   searchParams.set("page", String(params.page ?? 1));
   searchParams.set("limit", String(params.limit ?? BATCH_PAGE_SIZE));
   return searchParams.toString();
@@ -65,7 +66,14 @@ export async function getBatchById(id: string): Promise<BatchDetail> {
 }
 
 export async function getFeaturedBatches(limit = 6): Promise<BatchSummary[]> {
-  const result = await getBatches({ status: "open", sort: "harvestDate:asc", page: 1, limit });
+  // PDF home page: the 6 latest open batches that still have stock.
+  const result = await getBatches({
+    status: "open",
+    inStock: true,
+    sort: "createdAt:desc",
+    page: 1,
+    limit,
+  });
   return result.data;
 }
 

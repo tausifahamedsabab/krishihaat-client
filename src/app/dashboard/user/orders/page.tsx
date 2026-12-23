@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight, PackageOpen } from "lucide-react";
 import { toast } from "sonner";
 
@@ -225,12 +226,22 @@ export default function BuyerOrdersPage() {
                     >
                       <th scope="row" className="px-5 py-4 font-semibold text-on-surface">
                         <span className="flex flex-wrap items-center gap-2">
+                          {order.image ? (
+                            <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-md border border-border">
+                              <Image src={order.image} alt="" fill sizes="40px" className="object-cover" />
+                            </span>
+                          ) : null}
                           {order.batchTitle || order.batch.title || "Harvest batch"}
                           <OrderTypeBadge orderType={order.orderType} />
                         </span>
                         <span className="block text-label-sm font-normal text-on-surface-muted">
                           {order.cropName || order.batch.cropName} · {order.batch.district ?? order.deliveryDistrict}
                         </span>
+                        {order.harvestDate ? (
+                          <span className="block text-label-sm font-normal text-on-surface-muted">
+                            Harvest {formatDate(order.harvestDate)}
+                          </span>
+                        ) : null}
                       </th>
                       <td className="px-5 py-4 tabular-nums">{order.quantityKg} kg</td>
                       <td className="px-5 py-4 font-semibold tabular-nums">{formatBdt(order.totalAmount)}</td>

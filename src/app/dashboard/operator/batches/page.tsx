@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { toast } from "sonner";
 import {
   ChevronLeft,
@@ -296,11 +297,20 @@ export default function OperatorBatchesPage() {
                   {batches.map((batch) => (
                     <tr key={batch.id} className="hover:bg-sage/40">
                       <th scope="row" className="px-5 py-4 font-semibold text-on-surface">
-                        <Link href={`/dashboard/operator/batches/${batch.id}/orders`} className="hover:text-primary">
-                          {batch.title}
-                        </Link>
-                        <span className="block text-label-sm font-normal text-on-surface-muted">
-                          {batch.cropName} · {batch.district}
+                        <span className="flex items-center gap-3">
+                          {batch.image ? (
+                            <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-md border border-border">
+                              <Image src={batch.image} alt="" fill sizes="40px" className="object-cover" />
+                            </span>
+                          ) : null}
+                          <span className="min-w-0">
+                            <Link href={`/dashboard/operator/batches/${batch.id}/orders`} className="hover:text-primary">
+                              {batch.title}
+                            </Link>
+                            <span className="block text-label-sm font-normal text-on-surface-muted">
+                              {batch.cropName} · {batch.district}
+                            </span>
+                          </span>
                         </span>
                       </th>
                       <td className="px-5 py-4 text-on-surface-muted">
@@ -312,7 +322,8 @@ export default function OperatorBatchesPage() {
                       </td>
                       <td className="px-5 py-4 tabular-nums">{formatBdt(batch.pricePerKg)} / kg</td>
                       <td className="px-5 py-4 tabular-nums">
-                        {batch.availableKg} / {batch.totalKg} kg
+                        <span className="font-semibold text-on-surface">{batch.totalKg - batch.availableKg}</span> / {batch.totalKg} kg
+                        <span className="block text-label-sm text-on-surface-muted">{batch.availableKg} kg available</span>
                       </td>
                       <td className="px-5 py-4"><StatusBadge status={batch.status} /></td>
                       <td className="px-5 py-4">{renderActions(batch)}</td>

@@ -39,6 +39,7 @@ export interface BatchSummary {
   status: string;
   listingType: "ready" | "upcoming";
   farmName: string;
+  operatorName?: string | null;
   farmVerified?: boolean;
   image?: string;
   description?: string;
@@ -54,6 +55,7 @@ export interface BatchQueryParams {
   crop?: string;
   cropId?: string;
   sort?: string;
+  inStock?: boolean;
   page?: number;
   limit?: number;
 }

@@ -225,6 +225,8 @@ export default function AdminUsersPage() {
                     <th scope="col" className="px-5 py-3">User</th>
                     <th scope="col" className="px-5 py-3">Farm / Group</th>
                     <th scope="col" className="px-5 py-3">Role</th>
+                    <th scope="col" className="px-5 py-3">District</th>
+                    <th scope="col" className="px-5 py-3">Joined</th>
                     <th scope="col" className="px-5 py-3">Verification</th>
                     <th scope="col" className="px-5 py-3">Actions</th>
                   </tr>
@@ -242,6 +244,14 @@ export default function AdminUsersPage() {
                       </th>
                       <td className="px-5 py-4">{user.farmName ?? "—"}</td>
                       <td className="px-5 py-4 capitalize">{user.role}</td>
+                      <td className="px-5 py-4 text-on-surface-muted">{user.district ?? "—"}</td>
+                      <td className="px-5 py-4 text-on-surface-muted">
+                        {new Date(user.createdAt).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </td>
                       <td className="px-5 py-4">
                         <StatusBadge status={user.isVerified ? "Verified" : "Unverified"} />
                       </td>

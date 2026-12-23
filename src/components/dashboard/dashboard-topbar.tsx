@@ -11,6 +11,16 @@ interface DashboardTopbarProps {
   onSearchChange?: (value: string) => void;
   onMenuClick?: () => void;
   actions?: ReactNode;
+  user?: { name: string; roleLabel: string; image?: string | null };
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 }
 
 export function DashboardTopbar({
@@ -19,6 +29,7 @@ export function DashboardTopbar({
   onSearchChange,
   onMenuClick,
   actions,
+  user,
 }: DashboardTopbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-cream/90 backdrop-blur-md">
@@ -52,6 +63,25 @@ export function DashboardTopbar({
         <div className="ml-auto flex items-center gap-2">
           {actions}
           <NotificationBell />
+          {user ? (
+            <div className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sage text-label-md font-bold text-primary-deep">
+                {user.image ? (
+                  // Arbitrary avatar hosts (Google, ImgBB); next/image domains can't cover all.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={user.image} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  getInitials(user.name)
+                )}
+              </span>
+              <span className="hidden min-w-0 sm:block">
+                <span className="block max-w-32 truncate text-label-md font-semibold text-on-surface">
+                  {user.name}
+                </span>
+                <span className="block text-label-sm text-on-surface-muted">{user.roleLabel}</span>
+              </span>
+            </div>
+          ) : null}
         </div>
       </div>
     </header>

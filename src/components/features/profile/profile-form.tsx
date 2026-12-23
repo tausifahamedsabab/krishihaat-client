@@ -20,7 +20,7 @@ import { DISTRICT_OPTIONS } from "@/lib/districts";
 
 /** Shared profile form for buyer, operator and admin dashboards. Role and verification are read-only. */
 export function ProfileForm() {
-  const { token, refreshToken } = useAuth();
+  const { token, refreshToken, refetchSession } = useAuth();
 
   const [profile, setProfile] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,6 +80,8 @@ export function ProfileForm() {
       });
       setProfile(updated);
       setSaved(true);
+      // The navbar/top bar read the session user; refresh it without logout.
+      refetchSession();
       toast.success("Profile updated");
     } catch (error) {
       const message =

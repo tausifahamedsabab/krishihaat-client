@@ -102,12 +102,13 @@ export default function BuyerOverviewPage() {
               icon={<Clock3 className="h-5 w-5" aria-hidden="true" />}
             />
             <StatCard
-              label="Paid Orders"
-              value={String(stats.paidOrders)}
+              label="Total Kg Purchased"
+              value={`${stats.totalKgPurchased.toLocaleString("en-US")} kg`}
+              sublabel={`${stats.paidOrders} paid orders`}
               icon={<BadgeCheck className="h-5 w-5" aria-hidden="true" />}
             />
             <StatCard
-              label="Total Paid"
+              label="Total Spent"
               value={formatBdt(stats.totalPaidAmount)}
               sublabel="SSLCommerz validated payments"
               icon={<Banknote className="h-5 w-5" aria-hidden="true" />}

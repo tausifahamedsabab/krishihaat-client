@@ -14,6 +14,7 @@ import {
 import { SellYourHarvestButton } from "@/components/layout/sell-your-harvest-button";
 import { BatchCard } from "@/components/features/batches/batch-card";
 import { BatchGrid } from "@/components/features/batches/batch-grid";
+import { FadeIn, HoverLift } from "@/components/features/motion";
 import { SectionHeading } from "@/components/features/section-heading";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -124,7 +125,7 @@ export default async function HomePage() {
     <>
       {/* Hero */}
       <section className="bg-paper-grain">
-        <div className="container grid items-center gap-12 py-14 lg:grid-cols-2 lg:py-24">
+        <FadeIn className="container grid items-center gap-12 py-14 lg:grid-cols-2 lg:py-24">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-sage px-4 py-1.5 text-label-md font-semibold text-primary-deep">
               <Leaf className="h-4 w-4" aria-hidden="true" />
@@ -184,7 +185,7 @@ export default async function HomePage() {
               className="aspect-[4/3] w-full object-cover"
             />
           </div>
-        </div>
+        </FadeIn>
       </section>
 
       {/* Featured batches */}
@@ -218,8 +219,12 @@ export default async function HomePage() {
             />
           ) : (
             <BatchGrid>
-              {featuredBatches.map((batch) => (
-                <BatchCard key={batch.id} batch={batch} />
+              {featuredBatches.map((batch, index) => (
+                <FadeIn key={batch.id} delay={Math.min(index * 0.06, 0.3)} className="h-full">
+                  <HoverLift className="h-full">
+                    <BatchCard batch={batch} />
+                  </HoverLift>
+                </FadeIn>
               ))}
             </BatchGrid>
           )}

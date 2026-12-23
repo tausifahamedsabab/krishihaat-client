@@ -206,8 +206,9 @@ export default function OperatorBatchOrdersPage() {
               icon={<Scale className="h-5 w-5" aria-hidden="true" />}
             />
             <StatCard
-              label="Pending Payment"
-              value={String(result.summary.pendingOrders)}
+              label="Kg Left"
+              value={`${result.batch.availableKg} kg`}
+              sublabel={`${result.summary.pendingOrders} pending payment`}
               icon={<PackageCheck className="h-5 w-5" aria-hidden="true" />}
             />
             <StatCard

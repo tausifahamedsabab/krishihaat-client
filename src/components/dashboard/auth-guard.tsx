@@ -37,13 +37,13 @@ const NAV_ITEMS_BY_ROLE: Record<UserRole, NavItemDefinition[]> = {
     { label: "My Orders", href: "/dashboard/user/orders", icon: PackagePlus },
     { label: "Payment History", href: "/dashboard/user/payments", icon: Wallet },
     { label: "AI Assistant", href: "/dashboard/user/ai-assistant", icon: Bot },
-    { label: "Profile", href: "/dashboard/user/profile", icon: User },
+    { label: "Profile", href: "/dashboard/profile", icon: User },
   ],
   operator: [
     { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
     { label: "Add Batch", href: "/dashboard/operator/batches/new", icon: Sprout },
     { label: "My Batches", href: "/dashboard/operator/batches", icon: PackagePlus },
-    { label: "Profile", href: "/dashboard/operator/profile", icon: User },
+    { label: "Profile", href: "/dashboard/profile", icon: User },
   ],
   admin: [
     { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
@@ -51,7 +51,7 @@ const NAV_ITEMS_BY_ROLE: Record<UserRole, NavItemDefinition[]> = {
     { label: "Users", href: "/dashboard/admin/users", icon: Users },
     { label: "All Batches", href: "/dashboard/admin/batches", icon: PackagePlus },
     { label: "Transactions", href: "/dashboard/admin/transactions", icon: ReceiptText },
-    { label: "Profile", href: "/dashboard/admin/profile", icon: User },
+    { label: "Profile", href: "/dashboard/profile", icon: User },
   ],
 };
 
@@ -99,7 +99,7 @@ export function AuthGuard({
   const shell = (content: ReactNode) => (
     <DashboardShell
       items={navItems}
-      user={{ name: user.name, roleLabel, farmName: user.farmName ?? undefined }}
+      user={{ name: user.name, roleLabel, farmName: user.farmName ?? undefined, image: user.image }}
       searchPlaceholder={
         user.role === "admin"
           ? "Search users, batches…"
@@ -114,6 +114,7 @@ export function AuthGuard({
   );
 
   const isOperatorProfilePath = pathname === "/dashboard/operator/profile";
+  const isOperatorOverviewPath = pathname === "/dashboard/operator";
   // A Buyer (role "user") hitting a route that requires the "operator"
   // role is not a 403 dead end: show the operator application flow.
   // Other roles keep the existing 403 behavior.
@@ -141,7 +142,7 @@ export function AuthGuard({
     );
   }
 
-  if (requiredRole === "operator" && !isBuyerOnOperatorRoute && !user.isVerified && !isOperatorProfilePath) {
+  if (requiredRole === "operator" && !isBuyerOnOperatorRoute && !user.isVerified && !isOperatorProfilePath && !isOperatorOverviewPath) {
     return shell(
       <div className="mx-auto max-w-2xl py-14">
         <Card>

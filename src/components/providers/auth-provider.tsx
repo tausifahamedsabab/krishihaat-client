@@ -20,6 +20,8 @@ interface AuthContextValue {
   token: string | null;
   getAccessToken: () => Promise<string | null>;
   refreshToken: () => Promise<string | null>;
+  /** Re-reads the Better Auth session (e.g. after a profile update). */
+  refetchSession: () => void;
   signOut: () => Promise<void>;
 }
 
@@ -29,7 +31,7 @@ const TOKEN_REFRESH_INTERVAL_MS = 12 * 60 * 1000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending, refetch: refetchSession } = authClient.useSession();
   const [token, setToken] = useState<string | null>(null);
   const tokenRef = useRef<string | null>(null);
 
@@ -90,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ user, isPending, token, getAccessToken, refreshToken, signOut }}>
+    <AuthContext.Provider value={{ user, isPending, token, getAccessToken, refreshToken, refetchSession: () => void refetchSession(), signOut }}>
       {children}
     </AuthContext.Provider>
   );

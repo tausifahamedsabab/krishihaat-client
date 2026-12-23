@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Banknote, LayoutGrid, PackagePlus, ShieldCheck, Sprout, Users } from "lucide-react";
 import {
-  Banknote,
-  LayoutGrid,
-  PackagePlus,
-  ShieldCheck,
-  Sprout,
-  Users,
-} from "lucide-react";
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { formatBdt } from "@/components/features/batches/batch-card";
 import { StatCard } from "@/components/features/stat-card";
@@ -23,7 +25,6 @@ import { AdminApiError, getAdminStats, type AdminStats, type TrendPoint } from "
 import { cn } from "@/lib/utils";
 
 function TrendChart({ title, points, format }: { title: string; points: TrendPoint[]; format: (value: number) => string }) {
-  const max = Math.max(1, ...points.map((point) => point.revenue || point.count));
   const valueOf = (point: TrendPoint) => point.revenue || point.count;
 
   if (points.every((point) => valueOf(point) === 0)) {
@@ -37,24 +38,29 @@ function TrendChart({ title, points, format }: { title: string; points: TrendPoi
     );
   }
 
+  const chartData = points.map((point) => ({
+    label: new Date(`${point.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      timeZone: "UTC",
+    }),
+    value: valueOf(point),
+  }));
+
   return (
     <Card>
       <CardContent className="py-6">
         <h2 className="font-title text-title-md font-semibold text-on-surface">{title}</h2>
         <p className="text-label-sm text-on-surface-muted">Last 14 days</p>
-        <div className="mt-5 flex h-40 items-end gap-1.5" role="img" aria-label={`${title} bar chart for the last 14 days`}>
-          {points.map((point) => (
-            <div key={point.date} className="flex flex-1 flex-col items-center gap-1.5">
-              <span className="text-label-sm tabular-nums text-on-surface-muted">{format(valueOf(point))}</span>
-              <div
-                className="w-full rounded-t-md bg-primary transition-all duration-card-hover"
-                style={{ height: `${Math.max(4, Math.round((valueOf(point) / max) * 96))}px` }}
-              />
-              <span className="text-[10px] text-on-surface-muted">
-                {new Date(`${point.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", timeZone: "UTC" })}
-              </span>
-            </div>
-          ))}
+        <div className="mt-5 h-48" role="img" aria-label={`${title} bar chart for the last 14 days`}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} interval={1} />
+              <YAxis hide />
+              <Tooltip formatter={(value) => format(Number(value))} />
+              <Bar dataKey="value" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </CardContent>
     </Card>

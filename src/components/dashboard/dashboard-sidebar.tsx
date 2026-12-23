@@ -17,6 +17,7 @@ export interface DashboardUserInfo {
   name: string;
   roleLabel: string;
   farmName?: string;
+  image?: string | null;
 }
 
 function getInitials(name: string): string {

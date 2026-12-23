@@ -15,7 +15,6 @@ import { createBuyerOrder } from "@/lib/api/buyer";
 export function PreorderSection({ batch }: { batch: PreorderWidgetBatch & { id: string } }) {
   const router = useRouter();
   const { user, getAccessToken } = useAuth();
-
   async function handleSubmitOrder(input: {
     quantityKg: number;
     fullName: string;
@@ -48,6 +47,8 @@ export function PreorderSection({ batch }: { batch: PreorderWidgetBatch & { id: 
       batch={batch}
       isAuthenticated={Boolean(user)}
       viewerRole={user?.role ?? null}
+      buyerName={user?.name}
+      buyerEmail={user?.email}
       onSubmitOrder={user ? handleSubmitOrder : undefined}
     />
   );

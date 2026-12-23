@@ -16,6 +16,7 @@ export interface OperatorStats {
   cancelledBatches: number;
   totalOrders: number;
   pendingOrders: number;
+  totalKgSold: number;
   paidRevenue: number;
   validatedRevenue: number;
   recentBatches: OperatorBatch[];
