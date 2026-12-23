@@ -135,11 +135,11 @@ export default function OperatorOverviewPage() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button href="/dashboard/operator/batches/new">
+            <Button href="/dashboard/operator/add-batch">
               <Sprout className="h-4 w-4" aria-hidden="true" />
               Add Harvest Batch
             </Button>
-            <Button href="/dashboard/operator/batches" variant="outline">
+            <Button href="/dashboard/operator/my-batches" variant="outline">
               <PackageOpen className="h-4 w-4" aria-hidden="true" />
               View my batches
             </Button>
@@ -154,7 +154,7 @@ export default function OperatorOverviewPage() {
               className="mt-5"
               title="No batches yet"
               description="Create your first harvest batch to start receiving pre-orders."
-              action={<Button href="/dashboard/operator/batches/new">Add Harvest Batch</Button>}
+              action={<Button href="/dashboard/operator/add-batch">Add Harvest Batch</Button>}
             />
           ) : (
             <div className="mt-5">
@@ -176,7 +176,7 @@ export default function OperatorOverviewPage() {
               Open a batch to see its buyers, quantities and payment statuses.
             </p>
           </div>
-          <Button href="/dashboard/operator/batches" variant="outline">
+          <Button href="/dashboard/operator/my-batches" variant="outline">
             View batch orders
           </Button>
         </CardContent>

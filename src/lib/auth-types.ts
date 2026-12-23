@@ -58,7 +58,7 @@ export function toSessionUser(raw: unknown): SessionUser | null {
 }
 
 /** Actual product-creation page for selling a harvest (verified operators only). */
-export const SELL_HARVEST_PATH = "/dashboard/operator/batches/new";
+export const SELL_HARVEST_PATH = "/dashboard/operator/add-batch";
 
 /**
  * Destination for "Sell Your Harvest" buttons.

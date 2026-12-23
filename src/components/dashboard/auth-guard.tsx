@@ -41,8 +41,8 @@ const NAV_ITEMS_BY_ROLE: Record<UserRole, NavItemDefinition[]> = {
   ],
   operator: [
     { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
-    { label: "Add Batch", href: "/dashboard/operator/batches/new", icon: Sprout },
-    { label: "My Batches", href: "/dashboard/operator/batches", icon: PackagePlus },
+    { label: "Add Batch", href: "/dashboard/operator/add-batch", icon: Sprout },
+    { label: "My Batches", href: "/dashboard/operator/my-batches", icon: PackagePlus },
     { label: "Profile", href: "/dashboard/profile", icon: User },
   ],
   admin: [

@@ -224,7 +224,7 @@ export default function OperatorBatchOrdersPage() {
               className="mt-6"
               title="No orders for this batch yet"
               description="When buyers pre-order this batch, their orders and payment statuses will appear here."
-              action={<Button href="/dashboard/operator/batches">Back to my batches</Button>}
+              action={<Button href="/dashboard/operator/my-batches">Back to my batches</Button>}
             />
           ) : (
             <>

@@ -139,7 +139,7 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
         await updateBatch(token, batchId, payload);
         toast.success("Harvest batch updated");
       }
-      router.push("/dashboard/operator/batches");
+      router.push("/dashboard/operator/my-batches");
       router.refresh();
     } catch (error) {
       const message =
@@ -288,7 +288,7 @@ export function BatchForm({ mode, batchId }: BatchFormProps) {
             <Button type="submit" loading={submitting} disabled={uploading}>
               {mode === "create" ? "Create Harvest Batch" : "Save Changes"}
             </Button>
-            <Button href="/dashboard/operator/batches" variant="outline">
+            <Button href="/dashboard/operator/my-batches" variant="outline">
               Cancel
             </Button>
           </div>

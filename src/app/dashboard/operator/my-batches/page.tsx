@@ -135,13 +135,13 @@ export default function OperatorBatchesPage() {
   function renderActions(batch: OperatorBatch) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <Button href={`/dashboard/operator/batches/${batch.id}/orders`} variant="outline" size="sm">
+        <Button href={`/dashboard/operator/my-batches/${batch.id}`} variant="outline" size="sm">
           <Eye className="h-4 w-4" aria-hidden="true" />
           Orders
         </Button>
         {batch.status === "open" ? (
           <>
-            <Button href={`/dashboard/operator/batches/${batch.id}/edit`} variant="outline" size="sm">
+            <Button href={`/dashboard/operator/my-batches/${batch.id}/edit`} variant="outline" size="sm">
               <Pencil className="h-4 w-4" aria-hidden="true" />
               Edit
             </Button>
@@ -198,7 +198,7 @@ export default function OperatorBatchesPage() {
             Manage your batches from Open through Dispatched to Delivered.
           </p>
         </div>
-        <Button href="/dashboard/operator/batches/new">
+        <Button href="/dashboard/operator/add-batch">
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add Batch
         </Button>
@@ -276,7 +276,7 @@ export default function OperatorBatchesPage() {
               ? "No batches match these filters. Try another search or status."
               : "You have not created a harvest batch yet. Publish your first batch to start receiving pre-orders."
           }
-          action={<Button href="/dashboard/operator/batches/new">Add Harvest Batch</Button>}
+          action={<Button href="/dashboard/operator/add-batch">Add Harvest Batch</Button>}
         />
       ) : (
         <>
@@ -304,7 +304,7 @@ export default function OperatorBatchesPage() {
                             </span>
                           ) : null}
                           <span className="min-w-0">
-                            <Link href={`/dashboard/operator/batches/${batch.id}/orders`} className="hover:text-primary">
+                            <Link href={`/dashboard/operator/my-batches/${batch.id}`} className="hover:text-primary">
                               {batch.title}
                             </Link>
                             <span className="block text-label-sm font-normal text-on-surface-muted">
