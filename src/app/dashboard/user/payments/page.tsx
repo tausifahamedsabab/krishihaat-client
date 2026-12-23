@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
-  { value: "initiated", label: "Initiated" },
   { value: "VALID", label: "VALID" },
   { value: "FAILED", label: "FAILED" },
   { value: "CANCELLED", label: "CANCELLED" },
