@@ -55,7 +55,8 @@ export interface CreateBatchInput {
   minOrderKg: number;
   deliveryCharge: number;
   image?: string;
-  listingType: "ready" | "upcoming";
+  /** Legacy classification; the server defaults to "upcoming". */
+  listingType?: "ready" | "upcoming";
 }
 
 export class OperatorApiError extends ApiRequestError {
