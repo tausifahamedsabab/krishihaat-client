@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -53,12 +54,15 @@ export function LoginForm() {
     const { data, error: signInError } = await authClient.signIn.email({ email, password });
 
     if (signInError || !data?.user) {
-      setError(formErrorMessage(signInError, "Sign-in failed. Please check your email and password."));
+      const message = formErrorMessage(signInError, "Sign-in failed. Please check your email and password.");
+      setError(message);
+      toast.error("Sign-in failed", { description: message });
       setSubmitting(false);
       return;
     }
 
     const sessionUser = toSessionUser(data.user);
+    toast.success("Signed in");
     const next = safeNextPath(searchParams.get("next"));
     router.push(next ?? (sessionUser ? getDashboardPathForRole(sessionUser.role) : "/dashboard/user"));
     router.refresh();
@@ -75,7 +79,9 @@ export function LoginForm() {
       callbackURL: `${window.location.origin}${next}`,
     });
     if (googleError) {
-      setError(formErrorMessage(googleError, "Google sign-in could not be started."));
+      const message = formErrorMessage(googleError, "Google sign-in could not be started.");
+      setError(message);
+      toast.error("Google sign-in failed", { description: message });
       setGoogleSubmitting(false);
     }
   }
@@ -122,6 +128,8 @@ export function RegisterForm() {
   const registerNextPath = safeNextPath(searchParams.get("next"));
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [farmError, setFarmError] = useState<string | null>(null);
+  const [accountType, setAccountType] = useState<"user" | "operator">("user");
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
@@ -139,7 +147,10 @@ export function RegisterForm() {
 
     const passwordError = validatePasswordComplexity(password);
     setFieldError(passwordError);
-    if (passwordError) {
+    const farmNameError =
+      accountType === "operator" && !farmName ? "Farm / Group Name is required for operators." : null;
+    setFarmError(farmNameError);
+    if (passwordError || farmNameError) {
       return;
     }
 
@@ -154,16 +165,26 @@ export function RegisterForm() {
       district: district || undefined,
       address: address || undefined,
       farmName: farmName || undefined,
+      // The server maps this to a role (never 'admin') and does not store it.
+      accountType,
       callbackURL: `${window.location.origin}${registerNextPath ?? "/dashboard/user"}`,
     });
 
     if (signUpError || !data?.user) {
-      setError(formErrorMessage(signUpError, "Registration failed. Please try again."));
+      const message = formErrorMessage(signUpError, "Registration failed. Please try again.");
+      setError(message);
+      toast.error("Could not create account", { description: message });
       setSubmitting(false);
       return;
     }
 
     const sessionUser = toSessionUser(data.user);
+    toast.success("Account created", {
+      description:
+        sessionUser?.role === "operator"
+          ? "Your operator account is waiting for admin verification."
+          : "Welcome to KrishiHaat!",
+    });
     router.push(registerNextPath ?? (sessionUser ? getDashboardPathForRole(sessionUser.role) : "/dashboard/user"));
     router.refresh();
   }
@@ -176,7 +197,9 @@ export function RegisterForm() {
       callbackURL: `${window.location.origin}${registerNextPath ?? "/dashboard/user"}`,
     });
     if (googleError) {
-      setError(formErrorMessage(googleError, "Google sign-in could not be started."));
+      const message = formErrorMessage(googleError, "Google sign-in could not be started.");
+      setError(message);
+      toast.error("Google sign-in failed", { description: message });
       setGoogleSubmitting(false);
     }
   }
@@ -204,13 +227,68 @@ export function RegisterForm() {
           ))}
         </Select>
       </Field>
-      <Field
-        label="Farm / Group Name"
-        htmlFor="register-farm"
-        hint="Optional for buyers. Farmer groups: add your group name to apply as an operator."
-      >
-        <Input id="register-farm" name="farmName" placeholder="e.g. Barind Mango Growers" />
+      <Field label="Account Type" required>
+        <div role="radiogroup" aria-label="Account type" className="grid gap-2 sm:grid-cols-2">
+          <label
+            htmlFor="register-account-user"
+            className={`flex cursor-pointer items-start gap-2 rounded-md border p-3 transition-colors ${
+              accountType === "user" ? "border-primary bg-sage/40" : "border-border bg-surface"
+            }`}
+          >
+            <input
+              id="register-account-user"
+              type="radio"
+              name="accountType"
+              value="user"
+              checked={accountType === "user"}
+              onChange={() => {
+                setAccountType("user");
+                setFarmError(null);
+              }}
+              className="mt-1"
+            />
+            <span>
+              <span className="font-semibold">User (Buyer)</span>
+              <span className="block text-body-sm text-on-surface-muted">
+                Browse harvests, place pre-orders and pay online.
+              </span>
+            </span>
+          </label>
+          <label
+            htmlFor="register-account-operator"
+            className={`flex cursor-pointer items-start gap-2 rounded-md border p-3 transition-colors ${
+              accountType === "operator" ? "border-primary bg-sage/40" : "border-border bg-surface"
+            }`}
+          >
+            <input
+              id="register-account-operator"
+              type="radio"
+              name="accountType"
+              value="operator"
+              checked={accountType === "operator"}
+              onChange={() => setAccountType("operator")}
+              className="mt-1"
+            />
+            <span>
+              <span className="font-semibold">Operator (Farmer group)</span>
+              <span className="block text-body-sm text-on-surface-muted">
+                Sell harvests. An admin must verify your account first.
+              </span>
+            </span>
+          </label>
+        </div>
       </Field>
+      {accountType === "operator" ? (
+        <Field
+          label="Farm / Group Name"
+          htmlFor="register-farm"
+          required
+          error={farmError ?? undefined}
+          hint="Shown to buyers on your harvest batches."
+        >
+          <Input id="register-farm" name="farmName" placeholder="e.g. Barind Mango Growers" required />
+        </Field>
+      ) : null}
       <Field
         label="Password"
         htmlFor="register-password"

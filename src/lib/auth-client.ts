@@ -8,6 +8,8 @@ const additionalUserFields = {
   district: { type: "string", required: false, input: true, returned: true },
   address: { type: "string", required: false, input: true, returned: true },
   farmName: { type: "string", required: false, input: true, returned: true },
+  // Signup hint only: the server maps it to a role and never stores it.
+  accountType: { type: "string", required: false, input: true, returned: false },
   role: {
     type: ["user", "operator", "admin"] as ["user", "operator", "admin"],
     required: false,

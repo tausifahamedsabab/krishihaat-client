@@ -69,18 +69,6 @@ export const BATCH_CATEGORIES = [
   "Spice",
 ] as const;
 
-export const BATCH_DISTRICTS = [
-  "Chapainawabganj",
-  "Dinajpur",
-  "Naogaon",
-  "Chandpur",
-  "Satkhira",
-  "Munshiganj",
-  "Bogura",
-  "Tangail",
-  "Narsingdi",
-] as const;
-
 export const BATCH_SORT_OPTIONS = [
   { value: "harvestDate:asc", label: "Harvest Date: Soonest" },
   { value: "pricePerKg:asc", label: "Price: Low to High" },

@@ -10,9 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import {
   BATCH_CATEGORIES,
-  BATCH_DISTRICTS,
   BATCH_SORT_OPTIONS,
 } from "@/lib/api/types";
+import { DISTRICT_OPTIONS } from "@/lib/districts";
 
 export function BatchFilters() {
   const router = useRouter();
@@ -95,7 +95,7 @@ export function BatchFilters() {
             onChange={(event) => updateParams({ district: event.target.value })}
           >
             <option value="">All Districts</option>
-            {BATCH_DISTRICTS.map((option) => (
+            {DISTRICT_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
