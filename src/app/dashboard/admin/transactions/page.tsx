@@ -19,11 +19,10 @@ import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
-  { value: "validated", label: "Validated" },
+  { value: "VALID", label: "VALID" },
   { value: "initiated", label: "Initiated" },
-  { value: "failed", label: "Failed" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "refund_pending", label: "Refund Pending" },
+  { value: "FAILED", label: "FAILED" },
+  { value: "CANCELLED", label: "CANCELLED" },
 ];
 
 function formatDateTime(value: string): string {
@@ -158,7 +157,9 @@ export default function AdminTransactionsPage() {
                   <tr className="border-b border-border bg-cream text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">
                     <th scope="col" className="px-5 py-3">Transaction ID</th>
                     <th scope="col" className="px-5 py-3">Buyer</th>
+                    <th scope="col" className="px-5 py-3">Operator / Crop</th>
                     <th scope="col" className="px-5 py-3">Amount</th>
+                    <th scope="col" className="px-5 py-3">Method</th>
                     <th scope="col" className="px-5 py-3">Status</th>
                     <th scope="col" className="px-5 py-3">Date</th>
                   </tr>
@@ -179,7 +180,12 @@ export default function AdminTransactionsPage() {
                           {"email" in payment.user ? payment.user.email : ""}
                         </span>
                       </td>
+                      <td className="px-5 py-4 text-on-surface-muted">
+                        {payment.operatorEmail ?? "—"}
+                        <span className="block text-label-sm">{payment.cropName ?? ""}</span>
+                      </td>
                       <td className="px-5 py-4 font-semibold tabular-nums">{formatBdt(payment.amount)} {payment.currency}</td>
+                      <td className="px-5 py-4 text-on-surface-muted">{payment.cardType ?? "—"}</td>
                       <td className="px-5 py-4"><StatusBadge status={payment.status} /></td>
                       <td className="px-5 py-4 text-on-surface-muted">{formatDateTime(payment.createdAt)}</td>
                     </tr>

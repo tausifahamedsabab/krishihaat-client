@@ -47,12 +47,17 @@ export interface BuyerOrder {
 export interface BuyerPayment {
   id: string;
   orderId: string;
+  batchId: string;
   orderStatus: string | null;
   orderQuantityKg: number | null;
   amount: number;
   currency: string;
   tranId: string | null;
-  gatewayValidationId: string | null;
+  valId: string | null;
+  cardType: string | null;
+  buyerEmail: string | null;
+  operatorEmail: string | null;
+  cropName: string | null;
   status: string;
   validatedAt: string | null;
   createdAt: string;
