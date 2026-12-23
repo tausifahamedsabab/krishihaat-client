@@ -194,7 +194,7 @@ export default function AdminOverviewPage() {
                       <li key={order.id} className="flex items-center justify-between gap-3">
                         <span className="min-w-0">
                           <span className="block truncate font-semibold text-on-surface">
-                            {order.batch.title ?? "Harvest batch"}
+                            {order.batchTitle || order.batch.title || "Harvest batch"}
                           </span>
                           <span className="text-label-sm tabular-nums text-on-surface-muted">
                             {order.quantityKg} kg · {formatBdt(order.totalAmount)}

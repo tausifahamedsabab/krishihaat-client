@@ -15,23 +15,31 @@ export interface BuyerOrderBatch {
 export interface BuyerOrder {
   id: string;
   userId: string;
+  batchId: string;
+  batchTitle: string;
+  cropName: string;
+  image: string | null;
+  harvestDate: string | null;
+  operatorEmail: string | null;
+  farmName: string;
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  deliveryAddress: string;
+  deliveryDistrict: string;
   batch: BuyerOrderBatch;
   quantityKg: number;
-  unitPricePerKg: number;
+  pricePerKg: number;
   deliveryCharge: number;
   totalAmount: number;
   status: string;
+  paymentStatus: string;
+  tranId: string | null;
   orderType?: "normal" | "preorder";
   /** Preorder queue lifecycle; null/absent on normal and legacy orders. */
   preorderState?: "queued" | "allocated" | "fulfilled" | "expired" | null;
   allocatedAt?: string | null;
   allocationExpiresAt?: string | null;
-  delivery: {
-    fullName: string;
-    phone: string;
-    district: string;
-    address: string;
-  };
   createdAt: string;
   updatedAt: string;
 }

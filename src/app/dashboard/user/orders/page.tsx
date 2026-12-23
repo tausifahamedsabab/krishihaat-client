@@ -25,12 +25,11 @@ import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
-  { value: "pending_payment", label: "Pending Payment" },
-  { value: "paid", label: "Paid" },
+  { value: "confirmed", label: "Confirmed" },
   { value: "dispatched", label: "Dispatched" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
-  { value: "refund_pending", label: "Refund Pending" },
+  { value: "failed", label: "Failed" },
 ];
 
 function formatDate(value: string): string {
@@ -47,7 +46,7 @@ function formatDate(value: string): string {
  * preorders without queue state keep the original immediate-payment flow.
  */
 function canPay(order: BuyerOrder): boolean {
-  if (order.status !== "pending_payment") return false;
+  if (order.status !== "pending") return false;
   if (order.orderType !== "preorder") return true;
   if (!order.preorderState) return true;
   return order.preorderState === "allocated";
@@ -224,11 +223,11 @@ export default function BuyerOrdersPage() {
                     >
                       <th scope="row" className="px-5 py-4 font-semibold text-on-surface">
                         <span className="flex flex-wrap items-center gap-2">
-                          {order.batch.title ?? "Harvest batch"}
+                          {order.batchTitle || order.batch.title || "Harvest batch"}
                           <OrderTypeBadge orderType={order.orderType} />
                         </span>
                         <span className="block text-label-sm font-normal text-on-surface-muted">
-                          {order.batch.cropName} · {order.batch.district}
+                          {order.cropName || order.batch.cropName} · {order.batch.district ?? order.deliveryDistrict}
                         </span>
                       </th>
                       <td className="px-5 py-4 tabular-nums">{order.quantityKg} kg</td>
@@ -236,6 +235,7 @@ export default function BuyerOrdersPage() {
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusBadge status={order.status} />
+                          <StatusBadge status={order.paymentStatus} />
                           <PreorderStateBadge preorderState={order.preorderState} />
                         </div>
                       </td>
@@ -261,7 +261,7 @@ export default function BuyerOrdersPage() {
               >
                 <span className="flex items-start justify-between gap-3">
                   <span className="font-title text-title-md font-semibold text-on-surface">
-                    {order.batch.title ?? "Harvest batch"}
+                    {order.batchTitle || order.batch.title || "Harvest batch"}
                   </span>
                   <StatusBadge status={order.status} />
                 </span>
@@ -287,6 +287,7 @@ export default function BuyerOrdersPage() {
                     <OrderTypeBadge orderType={selectedOrder.orderType} />
                     <PreorderStateBadge preorderState={selectedOrder.preorderState} />
                     <StatusBadge status={selectedOrder.status} />
+                    <StatusBadge status={selectedOrder.paymentStatus} />
                   </div>
                 </div>
                 <dl className="mt-5 grid gap-4 text-body-md sm:grid-cols-2 lg:grid-cols-3">
@@ -309,7 +310,7 @@ export default function BuyerOrdersPage() {
                   <div>
                     <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Pricing</dt>
                     <dd className="mt-1 tabular-nums">
-                      {formatBdt(selectedOrder.unitPricePerKg)} / kg
+                      {formatBdt(selectedOrder.pricePerKg)} / kg
                     </dd>
                   </div>
                   <div>
@@ -323,9 +324,9 @@ export default function BuyerOrdersPage() {
                   <div>
                     <dt className="text-label-md font-semibold uppercase tracking-wide text-on-surface-muted">Delivery to</dt>
                     <dd className="mt-1">
-                      {selectedOrder.delivery.fullName} · {selectedOrder.delivery.district}
+                      {selectedOrder.buyerName} · {selectedOrder.deliveryDistrict}
                       <span className="block text-label-sm text-on-surface-muted">
-                        {selectedOrder.delivery.address} · {selectedOrder.delivery.phone}
+                        {selectedOrder.deliveryAddress} · {selectedOrder.buyerPhone}
                       </span>
                     </dd>
                   </div>
@@ -339,7 +340,7 @@ export default function BuyerOrdersPage() {
                     </div>
                   ) : null}
                 </dl>
-                {selectedOrder.status === "pending_payment" && canPay(selectedOrder) ? (
+                {selectedOrder.status === "pending" && canPay(selectedOrder) ? (
                   <div className="mt-6">
                     <Button
                       loading={payingOrderId === selectedOrder.id}
@@ -357,7 +358,7 @@ export default function BuyerOrdersPage() {
                       </p>
                     ) : null}
                   </div>
-                ) : selectedOrder.status === "pending_payment" ? (
+                ) : selectedOrder.status === "pending" ? (
                   <p className="mt-6 rounded-xl bg-accent-tint px-4 py-3 text-body-md text-on-accent-tint">
                     {selectedOrder.preorderState === "queued"
                       ? "Your preorder is queued. Stock is allocated to the oldest preorders first; payment opens once stock is allocated."

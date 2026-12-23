@@ -142,7 +142,7 @@ export default function BuyerOverviewPage() {
                           href="/dashboard/user/orders"
                           className="block truncate font-title text-title-md font-semibold text-on-surface hover:text-primary"
                         >
-                          {order.batch.title ?? "Harvest batch"}
+                          {order.batchTitle || order.batch.title || "Harvest batch"}
                         </Link>
                         <span className="text-label-md tabular-nums text-on-surface-muted">
                           {order.quantityKg} kg · {formatBdt(order.totalAmount)} ·{" "}

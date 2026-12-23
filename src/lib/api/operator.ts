@@ -25,7 +25,7 @@ export interface OperatorBatchOrder {
   id: string;
   buyer: { id: string; name: string; email: string | null; phone: string | null };
   quantityKg: number;
-  unitPricePerKg: number;
+  pricePerKg: number;
   deliveryCharge: number;
   totalAmount: number;
   status: string;
@@ -34,9 +34,11 @@ export interface OperatorBatchOrder {
   preorderState?: "queued" | "allocated" | "fulfilled" | "expired" | null;
   allocatedAt?: string | null;
   allocationExpiresAt?: string | null;
+  buyerPhone?: string | null;
+  deliveryAddress?: string | null;
+  deliveryDistrict?: string | null;
   paymentStatus: string | null;
   paymentTranId: string | null;
-  delivery: { fullName: string; phone: string; district: string; address: string };
   createdAt: string;
   updatedAt: string;
 }

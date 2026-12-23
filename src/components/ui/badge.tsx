@@ -52,6 +52,8 @@ const statusToneMap: Record<string, { tone: BadgeTone; label: string }> = {
   soldout: { tone: "danger", label: "Sold Out" },
   sold_out: { tone: "danger", label: "Sold Out" },
   pending: { tone: "amber", label: "Pending" },
+  confirmed: { tone: "green", label: "Confirmed" },
+  unpaid: { tone: "neutral", label: "Unpaid" },
   pending_payment: { tone: "amber", label: "Pending Payment" },
   paid: { tone: "solid", label: "Paid" },
   failed: { tone: "danger", label: "Failed" },

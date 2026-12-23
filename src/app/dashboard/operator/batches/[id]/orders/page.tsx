@@ -243,7 +243,10 @@ export default function OperatorBatchOrdersPage() {
                           <th scope="row" className="px-5 py-4 font-semibold text-on-surface">
                             {order.buyer.name}
                             <span className="block text-label-sm font-normal text-on-surface-muted">
-                              {order.buyer.email ?? "—"} · {order.buyer.phone ?? order.delivery.phone}
+                              {order.buyer.email ?? "—"} · {order.buyer.phone ?? order.buyerPhone ?? "—"}
+                              <span className="block text-label-sm text-on-surface-muted">
+                                {order.deliveryDistrict ?? "—"} · {order.deliveryAddress ?? "—"}
+                              </span>
                             </span>
                           </th>
                           <td className="px-5 py-4 tabular-nums">{order.quantityKg} kg</td>
@@ -303,7 +306,7 @@ export default function OperatorBatchOrdersPage() {
                         {order.paymentStatus ? ` · Payment: ${order.paymentStatus}` : " · No payment yet"}
                       </p>
                       <p className="text-label-sm text-on-surface-muted">
-                        {order.buyer.email ?? "—"} · {order.buyer.phone ?? order.delivery.phone}
+                        {order.buyer.email ?? "—"} · {order.buyer.phone ?? order.buyerPhone ?? "—"} · {order.deliveryDistrict} · {order.deliveryAddress}
                       </p>
                     </div>
                   </Card>
